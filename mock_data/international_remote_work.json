@@ -1,0 +1,37 @@
+[
+    {
+        "employee_id": "E001",
+        "year": 2026,
+        "annual_limit": 30,
+        "days_used": 0,
+        "remaining_days": 30
+    },
+    {
+        "employee_id": "E002",
+        "year": 2026,
+        "annual_limit": 30,
+        "days_used": 0,
+        "remaining_days": 30
+    },
+    {
+        "employee_id": "E003",
+        "year": 2026,
+        "annual_limit": 30,
+        "days_used": 10,
+        "remaining_days": 20
+    },
+    {
+        "employee_id": "E004",
+        "year": 2026,
+        "annual_limit": 30,
+        "days_used": 25,
+        "remaining_days": 5
+    },
+    {
+        "employee_id": "E005",
+        "year": 2026,
+        "annual_limit": 30,
+        "days_used": 30,
+        "remaining_days": 0
+    }
+]
