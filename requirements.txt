@@ -1,0 +1,15 @@
+# --- Phase 1: RAG (lower bounds only; run `pip freeze` after the first working install and pin) ---
+pypdf>=4.0
+langchain-text-splitters>=0.3
+langchain-huggingface>=0.1
+sentence-transformers>=3.0
+chromadb>=0.5
+python-dotenv>=1.0
+requests>=2.31
+
+# Tests
+pytest>=8.0
+
+# Render free tier (512 MB): install the CPU-only torch wheel first, otherwise the default
+# CUDA build is far too large. In the build command:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
