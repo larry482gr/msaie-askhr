@@ -58,6 +58,7 @@ def _path(value: object) -> Path:
 @dataclass(frozen=True)
 class Settings:
     policy_dir: Path
+    mock_data_dir: Path
     chroma_dir: Path
     collection: str
     embedder: str
@@ -91,6 +92,7 @@ class Settings:
 
         raw: dict = {
             "policy_dir": env.get("POLICY_DIR", "hr_policies"),
+            "mock_data_dir": env.get("MOCK_DATA_DIR", "mock_data"),
             "chroma_dir": env.get("CHROMA_DIR", ".chroma"),
             "collection": env.get("CHROMA_COLLECTION", ""),
             "embedder": env.get("EMBEDDER", "huggingface"),
@@ -130,6 +132,7 @@ class Settings:
 
         return cls(
             policy_dir=_path(raw["policy_dir"]),
+            mock_data_dir=_path(raw["mock_data_dir"]),
             chroma_dir=_path(raw["chroma_dir"]),
             collection=collection,
             embedder=str(raw["embedder"]),

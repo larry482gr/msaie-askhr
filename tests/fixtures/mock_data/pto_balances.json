@@ -1,0 +1,7 @@
+[
+  {"employee_id": "E001", "year": 2026, "annual_entitlement": 25, "days_used": 13, "remaining_days": 12},
+  {"employee_id": "E002", "year": 2026, "annual_entitlement": 20, "days_used": 18, "remaining_days": 2},
+  {"employee_id": "E003", "year": 2026, "annual_entitlement": 25, "days_used": 7, "remaining_days": 18},
+  {"employee_id": "E004", "year": 2026, "annual_entitlement": 15, "days_used": 15, "remaining_days": 0},
+  {"employee_id": "E005", "year": 2026, "annual_entitlement": 25, "days_used": 18, "remaining_days": 7}
+]
