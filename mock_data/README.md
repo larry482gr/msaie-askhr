@@ -58,7 +58,7 @@ The dataset intentionally includes:
 ## Data Assumptions
 
 The records represent a fictional snapshot for
-13 December 2026.
+01 November 2026.
 
 PTO balances are expressed in working days.
 
