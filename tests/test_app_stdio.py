@@ -27,7 +27,9 @@ def stack(tmp_path_factory):
 
 
 def test_health_sees_the_five_tools(stack):
-    client, _ = stack
+    client, bridge = stack
+    assert client.get("/health").get_json()["components"]["retrieval"]["status"] == "warming"  # until the first search
+    bridge.run(bridge.call("search_policy_documents", {"query": "paid time off", "top_k": 1}), timeout=60)
     body = client.get("/health").get_json()
     assert body["components"]["mcp"] == {"status": "up", "tools": 5} and body["status"] == "degraded"  # no LLM key
 

@@ -60,6 +60,7 @@ class McpBridge:
                 self._client = client
                 self.tools = await client.list_tools()
                 self._broken = False
+                self.start_error = None  # connected after a timeout in _launch(): the late start is still a start
                 self._ready.set()
                 if self._warm_up:
                     asyncio.create_task(self._warm())
@@ -114,12 +115,14 @@ class McpBridge:
         """Called from a request thread."""
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
-    def health(self) -> Dict[str, Any]:
+    def health(self, ping_timeout: float = 5.0) -> Dict[str, Any]:
         if not self.connected:
             return {"status": "down", "detail": self.start_error or "not connected"}
+        if self.retrieval.get("status") == "warming":
+            return {"status": "up", "tools": len(self.tools), "detail": "starting"}  # the first search is loading the model
         try:
-            tools = self.run(self._client.list_tools(), timeout=5)  # type: ignore[union-attr]
+            tools = self.run(self._client.list_tools(), timeout=ping_timeout)  # type: ignore[union-attr]
             return {"status": "up", "tools": len(tools)}
         except Exception:  # noqa: BLE001
-            self._broken = True
+            # A slow answer is not a broken transport: only a failed tool call (see call()) triggers a restart.
             return {"status": "down", "detail": "no response"}
