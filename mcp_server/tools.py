@@ -5,6 +5,7 @@ Kept separate from the MCP wiring (server.py) so they can be unit-tested without
 from __future__ import annotations
 
 import logging
+import threading
 from datetime import date
 from typing import Any, Callable, Dict, Optional
 
@@ -50,6 +51,7 @@ class ToolService:
         self.store = store or DataStore(settings.mock_data_dir)
         self._retriever = retriever
         self._retriever_factory = retriever_factory
+        self._retriever_lock = threading.Lock()  # concurrent first searches must not load the model twice
         # The reference date is server configuration, never a tool argument (DD-001).
         self.simulation_date: date = settings.simulation_date
 
@@ -79,18 +81,19 @@ class ToolService:
         return run_tool(SEARCH, work)
 
     def _get_retriever(self):
-        if self._retriever is None:
-            try:
-                factory = self._retriever_factory
-                if factory is None:
-                    from rag.retriever import Retriever
+        with self._retriever_lock:
+            if self._retriever is None:
+                try:
+                    factory = self._retriever_factory
+                    if factory is None:
+                        from rag.retriever import Retriever
 
-                    factory = Retriever.from_settings
-                self._retriever = factory(self.settings)
-            except Exception:  # noqa: BLE001 - missing optional dependency, model download failure, ...
-                log.exception("could not open the policy index")
-                raise ToolError(INDEX_UNAVAILABLE, "The policy index is unavailable. Refer the question to HR.") from None
-        return self._retriever
+                        factory = Retriever.from_settings
+                    self._retriever = factory(self.settings)
+                except Exception:  # noqa: BLE001 - missing optional dependency, model download failure, ...
+                    log.exception("could not open the policy index")
+                    raise ToolError(INDEX_UNAVAILABLE, "The policy index is unavailable. Refer the question to HR.") from None
+            return self._retriever
 
     # ------------------------------------------------------------------ 2
     def lookup_employee_profile(self, employee_id: Any):

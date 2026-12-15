@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: AskHR API
+  version: 1.0.0
+  summary: HTTP interface of the AskHR assistant (NovaTech Solutions, fictional).
+  description: |
+    Implements SRS FR-46 to FR-50 and CONTRACT.md section 6. All data is synthetic and the API is read-only:
+    it never approves requests, sends messages or changes records. Employee IDs are demonstration
+    identifiers, not credentials.
+servers:
+  - url: /
+paths:
+  /chat:
+    post:
+      operationId: chat
+      summary: Send one message to the assistant
+      description: |
+        Business outcomes (an answer, a request for missing details, a refusal) are returned with HTTP 200 and
+        a `status` of `answered`, `clarification` or `refused`. Failures use the standard error body.
+        Send the returned `session_id` back to continue a conversation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatRequest' }
+            examples:
+              pto:
+                summary: Workflow 1, PTO request
+                value:
+                  message: "I am employee E001. Can I take three working days of PTO from 14 to 16 December 2026? Please draft a request to my manager."
+              internationalRemoteWork:
+                summary: Workflow 2, international remote work
+                value:
+                  message: "I am employee E002, based in Germany. Can I work remotely from Spain for six weeks, from 2 November to 13 December 2026 inclusive? Please explain the approval requirements."
+              withPersona:
+                value: { message: "How much PTO do I have?", employee_id: "E001" }
+      responses:
+        '200':
+          description: The assistant's reply.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '413': { $ref: '#/components/responses/ValidationError' }
+        '500': { $ref: '#/components/responses/WorkflowError' }
+        '502': { $ref: '#/components/responses/ToolError' }
+        '503': { $ref: '#/components/responses/UnavailableError' }
+  /health:
+    get:
+      operationId: health
+      summary: Operational status
+      description: Lightweight and secret-free (FR-47, FR-50). Returns 503 when the MCP server is not reachable.
+      responses:
+        '200':
+          description: Application is serving; `status` may be `degraded` (for example no LLM key, or the index is unavailable).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: The MCP tool server is down.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /openapi.yaml:
+    get:
+      operationId: openapi
+      summary: This document
+      responses:
+        '200':
+          description: The OpenAPI document.
+          content:
+            application/yaml:
+              schema: { type: string }
+components:
+  responses:
+    ValidationError:
+      description: Invalid payload (400), body over 16 KB (413), unknown endpoint (404) or method (405); category `validation`.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    WorkflowError:
+      description: Unexpected failure while handling the request (category `workflow`).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ToolError:
+      description: An MCP tool failed (category `tool`).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    UnavailableError:
+      description: Policy retrieval or infrastructure is unavailable (categories `retrieval`, `infrastructure`).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          examples: ["Do I have enough PTO for next week?"]
+        employee_id:
+          type: [string, 'null']
+          pattern: '^[A-Za-z0-9_-]{1,20}$'
+          description: Optional persona selected in the UI. An ID written in the message takes precedence.
+        session_id:
+          type: [string, 'null']
+          pattern: '^[A-Za-z0-9_-]{8,64}$'
+          description: Returned by a previous reply; omit to start a conversation.
+    ChatResponse:
+      type: object
+      required: [status, intent, answer, citations, tool_trace, session_id]
+      properties:
+        status:
+          type: string
+          enum: [answered, clarification, refused]
+          description: |
+            `answered`: a grounded answer. `clarification`: details are missing or the employee ID is unknown.
+            `refused`: out of scope, not covered by the policies, or a request for legal or tax advice.
+        intent:
+          type: string
+          enum: [pto_request, pto_balance, international_remote_work, policy_question, legal_or_tax_advice, out_of_scope, unclear]
+        answer: { type: string }
+        citations:
+          type: array
+          items: { $ref: '#/components/schemas/Citation' }
+        tool_trace:
+          type: array
+          description: Operational trace of the MCP tool calls. No hidden reasoning.
+          items: { $ref: '#/components/schemas/TraceEntry' }
+        session_id: { type: string }
+        draft_email:
+          anyOf:
+            - { $ref: '#/components/schemas/DraftEmail' }
+            - { type: 'null' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    Citation:
+      type: object
+      required: [source_type, label, document_id, document_title, snippet]
+      properties:
+        source_type: { type: string, enum: [internal_policy, employee_record] }
+        label:
+          type: string
+          description: '`[Internal Corporate Policy]` or `[Synthetic Employee Record]`.'
+        document_id: { type: string, description: 'POL-nnn for policies, the data file name for records.' }
+        document_title: { type: string }
+        section_id: { type: string }
+        section_title: { type: string }
+        chunk_id: { type: string }
+        page: { type: integer }
+        employee_id: { type: string, description: Present on employee_record citations. }
+        snippet: { type: string }
+    TraceEntry:
+      type: object
+      required: [step, tool, parameters, status, latency_ms, output_summary]
+      properties:
+        step: { type: integer, minimum: 1 }
+        tool:
+          type: string
+          enum: [search_policy_documents, lookup_employee_profile, check_pto_balance, check_policy_compliance, draft_hr_email]
+        parameters: { type: object }
+        status: { type: string, enum: [ok, error] }
+        latency_ms: { type: integer, minimum: 0 }
+        output_summary: { type: string }
+    DraftEmail:
+      type: object
+      required: [subject, body, status, sent]
+      properties:
+        subject: { type: string }
+        body: { type: string }
+        recipient: { type: string }
+        status: { type: string, const: "Draft only – not sent." }
+        sent: { type: boolean, const: false }
+        request_type: { type: string }
+        employee_id: { type: string }
+        compliance_status: { type: string }
+        based_on: { type: array, items: { type: string } }
+    Meta:
+      type: object
+      required: [answer_source, latency_ms, engine, warnings]
+      properties:
+        answer_source:
+          type: string
+          enum: [llm, template, deterministic, refusal, retrieval_only]
+          description: How the answer text was produced; the figures always come from the tools.
+        latency_ms: { type: integer, minimum: 0 }
+        engine: { type: string, enum: [langgraph, simple] }
+        warnings: { type: array, items: { type: string } }
+    Error:
+      type: object
+      required: [status, category, message]
+      properties:
+        status: { type: string, const: error }
+        category: { type: string, enum: [validation, workflow, tool, retrieval, infrastructure] }
+        message: { type: string }
+    ComponentStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    Health:
+      type: object
+      required: [status, components, engine, simulation_date]
+      properties:
+        status: { type: string, enum: [ok, degraded, down] }
+        components:
+          type: object
+          required: [application, mcp, vector_db, retrieval, llm]
+          properties:
+            application: { $ref: '#/components/schemas/ComponentStatus' }
+            mcp: { $ref: '#/components/schemas/ComponentStatus' }
+            vector_db: { $ref: '#/components/schemas/ComponentStatus' }
+            retrieval: { $ref: '#/components/schemas/ComponentStatus' }
+            llm: { $ref: '#/components/schemas/ComponentStatus' }
+        engine: { type: string }
+        simulation_date: { type: string, format: date }

@@ -30,6 +30,13 @@ class ConfigError(ValueError):
     """Raised when an environment variable or override has an invalid value."""
 
 
+def _effort(value: object) -> str:
+    v = str(value or "").strip().lower()
+    if v not in ("", "minimal", "low", "medium", "high"):
+        raise ConfigError("LLM_REASONING_EFFORT must be empty, minimal, low, medium or high")
+    return v
+
+
 def _int(raw: Mapping[str, object], key: str, lo: int, hi: int) -> int:
     try:
         value = int(raw[key])  # type: ignore[arg-type]
@@ -72,6 +79,8 @@ class Settings:
     openrouter_base_url: str
     openrouter_model: str
     llm_timeout_s: float
+    llm_max_tokens: int = 4000
+    llm_reasoning_effort: str = ""
     openrouter_api_key: str = field(default="", repr=False)  # never printed
 
     @classmethod
@@ -106,6 +115,8 @@ class Settings:
             "openrouter_base_url": env.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
             "openrouter_model": env.get("OPENROUTER_MODEL", ""),
             "llm_timeout_s": env.get("LLM_TIMEOUT_S", "60"),
+            "llm_max_tokens": env.get("LLM_MAX_TOKENS", "4000"),
+            "llm_reasoning_effort": env.get("LLM_REASONING_EFFORT", ""),
             "openrouter_api_key": env.get("OPENROUTER_API_KEY", ""),
         }
         raw.update({k: v for k, v in overrides.items() if v is not None})
@@ -146,5 +157,7 @@ class Settings:
             openrouter_base_url=str(raw["openrouter_base_url"]).rstrip("/"),
             openrouter_model=str(raw["openrouter_model"]),
             llm_timeout_s=_float(raw, "llm_timeout_s", 1.0, 600.0),
+            llm_max_tokens=_int(raw, "llm_max_tokens", 100, 16000),
+            llm_reasoning_effort=_effort(raw.get("llm_reasoning_effort")),
             openrouter_api_key=str(raw["openrouter_api_key"]),
         )

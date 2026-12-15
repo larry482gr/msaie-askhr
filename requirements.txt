@@ -10,7 +10,14 @@ requests>=2.31
 # --- Phase 2: MCP tools (stdio). The code supports mcp 1.x (FastMCP) and 2.x (MCPServer). ---
 mcp>=1.2
 
+# --- Phase 3: agent + API ---
+flask>=3.0
+langgraph>=0.2
+gunicorn>=21.2
+
 # Tests
+pyyaml>=6.0
+jsonschema>=4.18
 pytest>=8.0
 
 # Render free tier (512 MB): install the CPU-only torch wheel first, otherwise the default

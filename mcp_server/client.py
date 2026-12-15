@@ -41,9 +41,10 @@ def _envelope_from(result: Any, tool: str) -> Dict[str, Any]:
 
 
 class AskHRToolClient:
-    def __init__(self, env: Optional[Dict[str, str]] = None, timeout_s: float = 60.0):
+    def __init__(self, env: Optional[Dict[str, str]] = None, timeout_s: float = 60.0, keep_trace: bool = True):
         self._env = env if env is not None else _env()
         self._timeout = timeout_s
+        self._keep_trace = keep_trace  # False for a long-lived app: the per-request trace lives in the agent
         self._stack = AsyncExitStack()
         self._session: Optional[ClientSession] = None
         self.trace: List[Dict[str, Any]] = []
@@ -79,8 +80,9 @@ class AskHRToolClient:
         except Exception as exc:  # noqa: BLE001 - FR-008: a tool failure must not crash the agent
             envelope = {"ok": False, "error": {"code": "INTERNAL_ERROR", "message": f"Tool call failed ({type(exc).__name__})."},
                         "meta": {"tool": name}}
-        self.trace.append({
-            "tool": name, "arguments": args, "result": envelope,
-            "ok": bool(envelope.get("ok")), "latency_ms": round((time.perf_counter() - start) * 1000),
-        })
+        if self._keep_trace:
+            self.trace.append({
+                "tool": name, "arguments": args, "result": envelope,
+                "ok": bool(envelope.get("ok")), "latency_ms": round((time.perf_counter() - start) * 1000),
+            })
         return envelope

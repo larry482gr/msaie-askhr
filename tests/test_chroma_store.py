@@ -38,7 +38,10 @@ def test_ranking_and_scores_match_the_in_memory_store(tmp_path, embedder, chunks
     q = embedder.embed_query("carry over unused vacation days")
     a = [(h.chunk.chunk_id, round(h.score, 4)) for h in chroma.query(q, 4)]
     b = [(h.chunk.chunk_id, round(h.score, 4)) for h in mem.query(q, 4)]
-    assert a == b
+    assert [sc for _, sc in a] == [sc for _, sc in b]                       # same scores in the same order
+    assert [x for x in a if x[1] > 0] == [x for x in b if x[1] > 0]         # same chunks wherever the score is not a tie
+    # Chunks with a score of 0 are all tied (the hashing embedder gives no overlap): which of them Chroma
+    # returns to fill the top k is arbitrary, so only the positive hits are compared by ID.
 
 
 def test_filters_single_and_combined(tmp_path, embedder, chunks):

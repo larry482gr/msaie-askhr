@@ -41,7 +41,7 @@ class LLMClient(Protocol):
 
 
 class OpenRouterClient:
-    def __init__(self, api_key: str, model: str, base_url: str, timeout_s: float = 60.0):
+    def __init__(self, api_key: str, model: str, base_url: str, timeout_s: float = 60.0, max_tokens: int = 4000, reasoning_effort: str = ""):
         if not api_key:
             raise LLMError("OPENROUTER_API_KEY is not set")
         if not model:
@@ -49,6 +49,8 @@ class OpenRouterClient:
         self._key, self._model = api_key, model
         self._url = f"{base_url.rstrip('/')}/chat/completions"
         self._timeout = timeout_s
+        self._max_tokens = max_tokens
+        self._effort = reasoning_effort
 
     @classmethod
     def from_settings(cls, settings) -> "OpenRouterClient":
@@ -57,16 +59,21 @@ class OpenRouterClient:
             settings.openrouter_model,
             settings.openrouter_base_url,
             settings.llm_timeout_s,
+            settings.llm_max_tokens,
+            settings.llm_reasoning_effort,
         )
 
     def complete(self, messages: Sequence[Dict[str, str]]) -> str:
         import requests
 
+        body = {"model": self._model, "messages": list(messages), "temperature": 0, "max_tokens": self._max_tokens}
+        if self._effort:
+            body["reasoning"] = {"effort": self._effort}  # models without reasoning support ignore it
         try:
             resp = requests.post(
                 self._url,
                 headers={"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"},
-                json={"model": self._model, "messages": list(messages), "temperature": 0, "max_tokens": 700},
+                json=body,
                 timeout=self._timeout,
             )
         except requests.RequestException as exc:
@@ -74,11 +81,14 @@ class OpenRouterClient:
         if resp.status_code != 200:
             raise LLMError(f"OpenRouter returned HTTP {resp.status_code}: {resp.text[:200]}")
         try:
-            content = resp.json()["choices"][0]["message"]["content"]
+            choice = resp.json()["choices"][0]
+            content = choice["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
             raise LLMError("unexpected response shape from OpenRouter") from None
         if not isinstance(content, str) or not content.strip():
-            raise LLMError("empty response from OpenRouter")
+            reason = choice.get("finish_reason") or choice.get("native_finish_reason") or "unknown"
+            hint = " (a reasoning model may have used the whole token budget; raise LLM_MAX_TOKENS)" if reason == "length" else ""
+            raise LLMError(f"empty response from OpenRouter, finish_reason={reason}{hint}")
         return content.strip()
 
 
