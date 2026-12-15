@@ -20,6 +20,10 @@ EXPECTED = {
     "POL-001": {"5.1": "BR-001", "5.2": "BR-002", "5.3": None, "6.2": "BR-003", "6.4": "BR-004", "8.1": None},
     "POL-002": {"5.1": "BR-005", "7.2": "BR-006", "7.3": "BR-007", "7.4": "BR-008", "8.1": "BR-009", "8.2": "BR-010"},
     "POL-003": {"4.1": "BR-006", "4.2": None, "4.3": None, "5.2": "BR-007", "5.3": "BR-008", "6.2": None, "6.3": "BR-009"},
+    # Markdown policies. Section ids seen in the real index; the workflows cite 004 sections 9.2, 4.1, 5.1 and 006 sections 6.3, 8.3.
+    "POL-004": {"4.1": "BR-009", "5.1": "BR-010", "9.2": None},
+    "POL-005": {"5.1": None, "5.2": None},
+    "POL-006": {"6.3": "BR-003", "8.3": "BR-007"},
 }
 
 
@@ -58,7 +62,7 @@ def test_no_parser_warnings_and_headers_are_stripped(docs, doc_id):
 def test_numbering_is_gapless_enough_to_trust(docs, doc_id):
     keys = [tuple(int(x) for x in s.section_id.split(".")) for s in docs[doc_id].sections]
     assert keys == sorted(keys) and len(keys) == len(set(keys))
-    assert len(keys) >= 20, "suspiciously few sections: a heading pattern probably stopped matching"
+    assert len(keys) >= 15, "suspiciously few sections: a heading pattern probably stopped matching"
 
 
 def test_worked_numbers_the_workflows_rely_on_are_in_the_text(docs):

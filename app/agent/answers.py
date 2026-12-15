@@ -91,7 +91,7 @@ def pto_template(facts: Dict[str, Any], available: Set[Tuple[str, str]]) -> str:
         parts.append(
             f"Taking {fmt_days(c['requested_days'])}{_period(c)} would leave {fmt_days(c['remaining_after'])}. "
             f"The request can proceed under the standard policy, subject to approval by your manager, {emp['manager_name']}. "
-            f"A sufficient balance is not an approval: nothing has been approved or changed in your record.{t(('POL-001', '6.2'), ('POL-001', '6.3'))}"
+            f"A sufficient balance is not an approval: nothing has been approved or changed in your record.{t(('POL-001', '6.2'), ('POL-006', '6.3'), ('POL-001', '6.3'))}"
         )
     parts += [n for n in facts["compliance"]["notes"] if n.startswith(("The requested start date", "No dates"))]
     if facts.get("draft"):
@@ -121,16 +121,16 @@ def international_template(facts: Dict[str, Any], available: Set[Tuple[str, str]
         parts.append(
             f"That exceeds the limit by {fmt_days(c['excess_days'], 'calendar')}, so it cannot proceed under the standard policy. "
             "It requires an exception review by HR, Tax and Information Security; prior approval is mandatory, and an exception review "
-            f"does not guarantee approval.{t(('POL-003', '5.3'), ('POL-003', '5.2'))}"
+            f"does not guarantee approval.{t(('POL-003', '5.3'), ('POL-003', '5.2'), ('POL-006', '8.3'))}"
         )
     else:
         parts.append(
             f"That is within your remaining allowance of {fmt_days(c['remaining_allowance'], 'calendar')}, so it may proceed to prior approval review. "
             "It is not automatically approved and the destination is not automatically authorised: your manager considers operational "
-            f"coverage and HR coordinates the compliance reviews.{t(('POL-003', '4.5'), ('POL-003', '5.2'))}"
+            f"coverage and HR coordinates the compliance reviews.{t(('POL-003', '4.5'), ('POL-003', '5.2'), ('POL-006', '8.3'))}"
         )
     parts.append("Security requirements: use a company-managed device, and the company VPN whenever you access company systems remotely; "
-                 f"Information Security may also assess destination-specific risks.{t(('POL-003', '6.3'))}")
+                 f"Information Security may also assess destination-specific risks.{t(('POL-004', '9.2'), ('POL-004', '4.1'), ('POL-004', '5.1'), ('POL-003', '6.3'))}")
     parts += [n for n in comp["notes"] if n.startswith(("The requested start date", "No dates"))]
     parts.append(LEGAL_NOTICE + t(("POL-003", "6.2")))
     if facts.get("draft"):

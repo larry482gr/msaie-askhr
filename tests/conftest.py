@@ -88,6 +88,8 @@ class FakeRetriever:
 
     PTO = ("5.1", "5.2", "5.3", "6.2", "6.3", "6.4")
     INTL = ("4.1", "4.2", "4.3", "4.5", "5.2", "5.3", "6.2", "6.3")
+    SECURITY = ("9.2", "5.1", "4.1", "3.2")
+    APPROVALS = ("6.3", "8.3", "13.2")
 
     def __init__(self, score=0.7, error=None, results=None):
         self.score, self.error, self.fixed, self.calls = score, error, results, []
@@ -102,6 +104,10 @@ class FakeRetriever:
             return [make_hit("POL-001", s, self.score) for s in self.PTO]
         if category == "international_work_tax":
             return [make_hit("POL-003", s, self.score) for s in self.INTL]
+        if category == "information_security":
+            return [make_hit("POL-004", s, self.score) for s in self.SECURITY]
+        if category == "approvals":
+            return [make_hit("POL-006", s, self.score) for s in self.APPROVALS]
         return [make_hit("POL-003", "4.1", self.score), make_hit("POL-002", "7.2", self.score - 0.05)]
 
 

@@ -49,6 +49,7 @@ class Ctx:
     session: Session
     runner: ToolRunner
     request_employee_id: Optional[str] = None
+    search_failed: bool = False      # once the index fails in a request, later searches are skipped
 
 
 # ------------------------------------------------------------------ helpers
@@ -111,8 +112,13 @@ async def _lookup(ctx: Ctx, state: State, emp_id: str) -> Tuple[Optional[Dict[st
 
 async def _search(ctx: Ctx, query: str, **kw: Any) -> List[Dict[str, Any]]:
     """Policy search for a workflow. A failure is not fatal: the answer then says policy text was unavailable."""
+    if ctx.search_failed:
+        return []
     env = await ctx.runner.call("search_policy_documents", query=query[:1000], **kw)
-    return env["data"]["results"] if env["ok"] else []
+    if not env["ok"]:
+        ctx.search_failed = True
+        return []
+    return env["data"]["results"]
 
 
 def _facts_text(facts: Dict[str, Any]) -> str:
@@ -192,6 +198,7 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             return _tool_failure("check_pto_balance", bal_env)
         results = await _search(ctx, "PTO available balance requested working days manager approval insufficient balance escalation to HR",
                                 category="pto", top_k=10)
+        results = _merge(results, await _search(ctx, "standard manager approval before leave PTO request", category="approvals", top_k=6))
         comp_env = await ctx.runner.call(
             "check_policy_compliance", employee_id=emp_id, request_type="pto", start_date=s.get("start_date"),
             end_date=s.get("end_date"), requested_days=s.get("requested_days"))
@@ -271,7 +278,7 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             return early
         results = await _search(
             ctx, "international remote work annual limit calendar days counting prior approval exception review HR Tax Information Security",
-            category="international_work_tax", top_k=12)
+            category="international_work_tax", top_k=20)  # POL-003 has 24 sections: this takes the relevant ones
         comp_env = await ctx.runner.call(
             "check_policy_compliance", employee_id=emp_id, request_type="international_remote_work",
             start_date=s.get("start_date"), end_date=s.get("end_date"), requested_days=s.get("requested_days"),
@@ -283,7 +290,11 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             text = comp["clarification"] if not comp["missing"] else A.ask_for(comp["missing"])
             return _clarify(text, state, verified_employee_id=emp_id)
 
-        results = _merge(results, await _search(ctx, "company-managed device VPN information security remote access", category="international_work_tax", top_k=3))
+        results = _merge(
+            results,
+            await _search(ctx, "international remote work mandatory security requirements company-managed device VPN",
+                          category="information_security", top_k=8),
+            await _search(ctx, "international remote work prior approval manager HR", category="approvals", top_k=6))
         draft = None
         if s.get("wants_draft") and s.get("start_date"):
             d_env = await ctx.runner.call(
