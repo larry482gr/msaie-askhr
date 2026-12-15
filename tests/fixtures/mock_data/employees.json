@@ -1,0 +1,7 @@
+[
+  {"employee_id": "E001", "name": "Alex Morgan", "department": "Marketing", "employment_country": "Switzerland", "office": "Basel", "employment_type": "Full-time", "work_percentage": 100, "manager_id": "M001", "manager_name": "Taylor Brooks"},
+  {"employee_id": "E002", "name": "Jamie Taylor", "department": "Engineering", "employment_country": "Germany", "office": "Munich", "employment_type": "Part-time", "work_percentage": 80, "manager_id": "M002", "manager_name": "Robin Miller"},
+  {"employee_id": "E003", "name": "Sam Wilson", "department": "Finance", "employment_country": "Switzerland", "office": "Basel", "employment_type": "Full-time", "work_percentage": 100, "manager_id": "M003", "manager_name": "Charlie Davis"},
+  {"employee_id": "E004", "name": "Jordan Lee", "department": "Operations", "employment_country": "Germany", "office": "Munich", "employment_type": "Part-time", "work_percentage": 60, "manager_id": "M004", "manager_name": "Morgan Reed"},
+  {"employee_id": "E005", "name": "Casey Brown", "department": "Human Resources", "employment_country": "Switzerland", "office": "Basel", "employment_type": "Full-time", "work_percentage": 100, "manager_id": "M005", "manager_name": "Cameron Parker"}
+]

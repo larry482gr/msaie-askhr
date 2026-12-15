@@ -1,0 +1,76 @@
+name: CI/CD
+
+# Every commit and pull request runs the checks of SRS 14.7. Deployment runs only on main, only after they pass.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: 1. Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: 2. Syntax validation and imports
+        run: |
+          python -m compileall -q app mcp_server rag scripts tests wsgi.py
+          python -c "import app.api, mcp_server.server, mcp_server.client, rag.answer, app.agent.graph; print('imports ok')"
+
+      - name: 3. Automated tests (offline; includes real MCP stdio round trips and the LangGraph parity test)
+        run: python -m pytest -q
+
+      - name: 4. Build the policy index (offline embedder, CI only)
+        env:
+          EMBEDDER: hashing
+        run: python scripts/build_index.py
+
+      - name: 5. Start the application and run the smoke test (health, MCP tools, sample workflow)
+        env:
+          EMBEDDER: hashing
+        run: |
+          gunicorn --workers 1 --threads 4 --timeout 180 --bind 127.0.0.1:8000 wsgi:app > gunicorn.log 2>&1 &
+          python scripts/smoke.py http://127.0.0.1:8000 --wait 120
+
+      - name: Server log (only when a step failed)
+        if: failure()
+        run: cat gunicorn.log || true
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trigger the Render deploy (only after validation passed)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then echo "RENDER_DEPLOY_HOOK_URL is not set; skipping the deploy."; exit 0; fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+          echo "Deploy requested."
+
+      - name: Post-deploy smoke test of the public URL
+        env:
+          APP_URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then echo "RENDER_APP_URL is not set; skipping."; exit 0; fi
+          sleep 60
+          python3 scripts/smoke.py "$APP_URL" --wait 900

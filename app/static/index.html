@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AskHR – NovaTech Solutions HR assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#message">Skip to the message box</a>
+
+  <header class="top">
+    <div class="brand">
+      <h1>AskHR</h1>
+      <p>HR policy and operations assistant for NovaTech Solutions</p>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label for="persona">Demo employee</label>
+        <select id="persona">
+          <option value="">None (policy questions only)</option>
+        </select>
+      </div>
+      <button type="button" id="new-chat" class="secondary">New conversation</button>
+      <button type="button" id="health-btn" class="pill" aria-expanded="false" aria-controls="health-panel">
+        <span id="health-dot" class="dot unknown" aria-hidden="true"></span>
+        <span id="health-label">Checking status…</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="health-panel" class="panel" hidden>
+    <h2>System status</h2>
+    <ul id="health-list"></ul>
+    <p class="muted" id="health-meta"></p>
+  </div>
+
+  <p class="banner" role="note">
+    Fictional demonstration for an academic project. Employee IDs are demo identifiers, not logins. AskHR cannot approve
+    requests, send email or change records, and it does not give legal or tax advice.
+  </p>
+
+  <main>
+    <section aria-labelledby="demo-h" class="demos">
+      <h2 id="demo-h">Try a demonstration scenario</h2>
+      <div id="demo-list" class="chips"></div>
+    </section>
+
+    <section aria-label="Conversation" class="chat">
+      <div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+        <p class="empty" id="empty">Ask a question about paid time off, remote work or international work, or pick a scenario above.</p>
+      </div>
+
+      <div id="busy" class="busy" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="busy-text">Looking up the policy and your record…</span>
+      </div>
+
+      <form id="form" class="composer" autocomplete="off">
+        <label for="message" class="sr-only">Your message</label>
+        <textarea id="message" rows="2" maxlength="2000" placeholder="Type your question. Enter sends, Shift+Enter adds a new line." required></textarea>
+        <button type="submit" id="send">Send</button>
+      </form>
+      <p class="muted counter"><span id="count">0</span> / 2000</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Answers are grounded in the NovaTech HR policies and synthetic employee records. Always confirm decisions with your manager and HR.</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
