@@ -165,7 +165,20 @@ def compose_messages(question: str, facts_text: str, excerpts: Sequence[Dict[str
     ]
 
 
-_NUM_WORDS = {0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+_TENS = {2: "twenty", 3: "thirty", 4: "forty", 5: "fifty", 6: "sixty", 7: "seventy", 8: "eighty", 9: "ninety"}
+_NUM_WORDS = {n: _ONES[n] for n in range(10)}  # the templates spell out numbers below ten
+
+
+def number_words(n: int) -> List[str]:
+    """English spellings of 0..99 that a model may use ("twelve", "forty-two", "forty two")."""
+    if 0 <= n < 20:
+        return [_ONES[n]]
+    if 20 <= n < 100:
+        tens, unit = divmod(n, 10)
+        return [_TENS[tens]] if unit == 0 else [f"{_TENS[tens]}-{_ONES[unit]}", f"{_TENS[tens]} {_ONES[unit]}"]
+    return []
 _APPROVAL_CLAIM = re.compile(
     r"\b(request|leave|time off|arrangement|pto|exception)\b[^.\n]{0,40}\b(is|has been|was|have been|is now|are) (now )?(approved|granted|authori[sz]ed)\b"
     r"|\bi (have |'ve |hereby )?(approve|approved|grant|granted|authori[sz]e|authori[sz]ed|sent|submitted)\b"
@@ -175,8 +188,7 @@ _APPROVAL_CLAIM = re.compile(
 def number_present(text: str, n: int) -> bool:
     if re.search(rf"(?<![\d.]){n}(?![\d.])", text):
         return True
-    word = _NUM_WORDS.get(n)
-    return bool(word and re.search(rf"\b{word}\b", text, re.I))
+    return any(re.search(rf"\b{re.escape(w)}\b", text, re.I) for w in number_words(n))
 
 
 _INTERNAL_LABEL = re.compile(r"eligible_subject_to_approval|outside_standard_policy|insufficient_information|assessment status", re.I)

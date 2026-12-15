@@ -60,4 +60,8 @@ def test_policy_question_refusals_and_scope(stack):
     q = ask(stack, "How many days of paid time off does a full-time employee get per year?")
     assert q["status"] == "answered" and "25" in q["answer"] and any(c["section_id"] == "5.1" for c in q["citations"] if c.get("section_id"))
     assert ask(stack, "What's the weather in Basel today?")["status"] == "refused"
-    ask(stack, "What is the annual wellness allowance?")  # no policy yet (POL-005): read the answer, it should point to HR
+    b = ask(stack, "What is the annual wellness allowance?")  # answerable since POL-005
+    assert b["status"] == "answered" and "500" in b["answer"] and any(c.get("document_id") == "POL-005" for c in b["citations"])
+    # HR-sounding but not covered by any policy: the score threshold cannot catch this, the prompt's refusal rule must
+    u = ask(stack, "What is the company car policy?")
+    assert u["status"] == "refused", u["answer"]

@@ -28,35 +28,10 @@ services:
         value: "false"
       - key: SIMULATION_DATE
         value: "2026-11-01"
-      # - key: LLM_TIMEOUT_S
-      #   value: 60
       - key: LLM_REASONING_EFFORT
         value: low
       - key: LLM_MAX_TOKENS
         value: "4000"
-      # # --- RAG ---
-      # - key: POLICY_DIR
-      #   value: "hr_policies"
-      # - key: MOCK_DATA_DIR
-      #   value: "mock_data"
-      # - key: CHROMA_DIR
-      #   value: ".chroma"
-      # - key: EMBEDDER
-      #   value: "huggingface"
-      # - key: EMBEDDING_MODEL
-      #   value: "sentence-transformers/all-MiniLM-L6-v2"
-      # - key: CHUNKING_STRATEGY
-      #   value: "section"
-      # - key: CHUNK_SIZE
-      #   value: 1000
-      # - key: CHUNK_OVERLAP
-      #   value: 100
-      # - key: TOP_K
-      #   value: 6
-      # - key: MIN_SCORE
-      #   value: 0.30
-      # - key: OPENROUTER_BASE_URL
-      #   value: "https://openrouter.ai/api/v1"
       # Secrets and the model name are set in the Render dashboard, never in this file:
       - key: OPENROUTER_API_KEY
         sync: false

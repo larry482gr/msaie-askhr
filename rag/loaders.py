@@ -18,8 +18,8 @@ class UnsupportedDocumentError(DocumentLoadError):
 def load_pages(path: Path) -> List[str]:
     """Return the text of a document as a list of pages.
 
-    PDF -> one string per page. Markdown -> a single "page" (page markers inside the
-    text, if any, are interpreted by the parser).
+    PDF -> one string per page. Markdown -> a single "page"; the parser reads either the
+    Markdown-heading layout (POL-004..006) or page markers inside the text.
     """
     path = Path(path)
     suffix = path.suffix.lower()

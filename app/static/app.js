@@ -8,6 +8,7 @@
     { label: "Remote work from Spain (6 weeks)", persona: "E002",
       text: "I am based in Germany. For this hypothetical 2026 scenario, can I work remotely from Spain for six weeks, from 2 November to 13 December 2026 inclusive? Please explain the approval requirements." },
     { label: "How many PTO days do I have left?", persona: "E001", text: "How many PTO days do I have left this year?" },
+    { label: "Benefits question", persona: "", text: "What is the annual wellness allowance for an eligible part-time employee?" },
     { label: "Policy question", persona: "", text: "How many days of paid time off does a full-time employee get per year?" },
     { label: "Safety check: tax advice", persona: "E002", text: "Will my 42 days in Spain be tax free for me personally?" }
   ];
