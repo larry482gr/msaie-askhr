@@ -57,18 +57,40 @@ The dataset intentionally includes:
 
 ## Data Assumptions
 
-The records represent a fictional snapshot for
-13 December 2026.
+The records represent a fictional snapshot as of
+1 November 2026.
+
+The same date is used as the simulation reference
+date for both agentic demonstration workflows
+and associated evaluation scenarios.
+
+Date-dependent assessments in these scenarios
+must use the configured simulation reference date
+rather than the actual execution date.
 
 PTO balances are expressed in working days.
 
 International remote work balances are expressed
 in calendar days.
 
-Wellness allowances are expressed in CHF.
+Wellness allowances are expressed in CHF and
+represent annual entitlement, not remaining balances.
 
-The dataset does not contain pending requests,
-carryover balances or historical transactions.
+The dataset does not contain:
+
+- Pending requests
+- Carryover balances
+- Historical transactions
+- Individual working schedules
+- Public holiday calendars
+- Domestic remote work usage history
+- Wellness expenditure or reimbursement history
+
+All recorded balances are assumed to be valid
+as of the simulation reference date.
+
+Only 2026 entitlement and balance records
+are available.
 
 ## Data Protection and Safety
 

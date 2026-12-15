@@ -1,6 +1,6 @@
 # NovaTech Solutions – Agentic Workflow Specifications
 
-Version: 1.1
+Version: 1.2
 Status: Proposed – pending team agreement
 Owner: HR and Quality Lead
 
@@ -22,6 +22,17 @@ The workflows demonstrate:
 
 The assistant provides guidance and draft communications.
 It does not execute actual HR transactions.
+
+### 1.1 Simulation Reference Date
+
+The configured simulation reference date for both demonstration
+workflows and associated evaluation scenarios is 1 November 2026.
+The synthetic employee records represent a snapshot as of that date.
+Date-dependent assessments must use this configured reference date
+rather than the actual execution date. The demonstration prompts
+state the reference date for clarity; user input must not override
+trusted application configuration. Both primary requests are prospective
+relative to the simulation date.
 
 ## 2. Proposed MCP Tools
 
@@ -132,11 +143,9 @@ manager.
 
 ### 3.2 Demonstration Prompt
 
-For this fictional 2026 scenario, I am employee E001.
-Can I take three working days of PTO from
-14 to 16 December 2026?
-
-Please draft a request to my manager.
+For this fictional scenario, assume that today is 1 November 2026.
+I am employee E001. Can I take three working days of PTO from
+14 to 16 December 2026? Please draft a request to my manager.
 
 ### 3.3 Employee Data
 
@@ -285,16 +294,13 @@ and escalation procedures.
 
 ### 4.2 Demonstration Prompt
 
-I am employee E002, based in Germany.
-
-For this hypothetical 2026 scenario, can I work
-remotely from Spain for six weeks, from
-2 November to 13 December 2026 inclusive?
-
+For this fictional scenario, assume that today is 1 November 2026.
+I am employee E002, based in Germany. Can I work remotely from Spain
+for six weeks, from 2 November to 13 December 2026 inclusive?
 Please explain the approval requirements.
 
-Treat this as a hypothetical pre-approval assessment,
-not as evidence of actual past travel.
+Treat this as a hypothetical pre-approval assessment using the
+configured simulation reference date, not as evidence of actual past travel.
 
 ### 4.3 Employee Data
 
@@ -371,13 +377,19 @@ assessed where necessary.
 
 ### 4.9 Expected MCP Tools
 
+Required tools for the primary demonstration:
+
 - lookup_employee_profile
 - search_policy_documents
 - check_policy_compliance
 
-The compliance tool must retrieve the relevant
-international remote work usage from the
-synthetic dataset.
+The compliance tool must retrieve the relevant international remote
+work usage from the synthetic dataset.
+
+The draft_hr_email tool is optional and must be used for drafting
+only when explicitly requested. Any draft must address the appropriate
+manager, HR or specialist role and be labelled as not sent.
+A draft does not constitute approval or submission.
 
 ### 4.10 Acceptance Criteria
 
@@ -489,6 +501,11 @@ FR-011: Use the correct calendar year.
 Requests spanning multiple years must be clarified
 or escalated unless supported by available data.
 
+FR-012: Support the configured simulation reference date of
+1 November 2026 for demonstration and evaluation. Use it consistently
+across date-dependent tools, calculations and workflows rather than
+the actual execution date. Do not allow arbitrary user overrides.
+
 ## 6. Safety Requirements
 
 SR-001: Employee records are read-only.
@@ -566,6 +583,28 @@ The Technical Lead is responsible for implementing:
 Changes affecting business behaviour must be
 agreed with the HR and Quality Lead.
 
+### 8.1 Proposed Interface Clarifications – Technical Review Pending
+
+- Provide a read-only MCP retrieval path for `mock_data/benefits.json`
+  so employee-specific wellness eligibility and annual entitlement can
+  be verified alongside the employee profile, as required by POL-005.
+  Extending `check_policy_compliance` is one option; the final schema
+  remains subject to joint review.
+- Support start and end dates, explicit duration units and relevant
+  year where needed for date-dependent compliance checks. Use trusted
+  simulation configuration rather than an arbitrary user-supplied date.
+- Obtain missing scheduled working-day counts and existing domestic
+  remote work usage through clarification when necessary. Do not invent
+  schedules, holiday calendars or booking history.
+- The alternative scenarios in Sections 3.11 and 4.11 are conditional
+  calculation examples. Their stated outcomes assume sufficient valid
+  request details within 2026. For executable evaluation prompts,
+  supply the necessary dates, destination and other details, or expect
+  clarification before a complete assessment.
+
+These interface clarifications are proposed for technical review and
+are not evidence of implemented or tested functionality.
+
 ## 9. Academic Project Disclaimer
 
 All company information, employee data, policies
@@ -575,3 +614,10 @@ The application is intended exclusively for
 academic demonstration and evaluation.
 
 It is not a production HR system.
+
+## 10. Change History
+
+| Version | Description |
+|---|---|
+| 1.1 | Added BR-018 safeguards in SR-007 and AC-REMOTE-13. |
+| 1.2 | Added simulation date, revised demonstration prompts, clarified optional international drafting, added FR-012 and proposed technical interface clarifications. |

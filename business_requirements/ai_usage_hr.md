@@ -1,6 +1,9 @@
-AI Usage Log – HR and Quality Lead
+# AI Usage Log – HR and Quality Lead
 
-1. Project Information
+Version: 2.0  
+Last updated: 15 December 2026
+
+## 1. Project Information
 
 Project: AskHR – AI-Powered HR Assistant
 
@@ -14,9 +17,9 @@ Fictional company: NovaTech Solutions
 
 Project submission deadline: 23 December 2026
 
-2. Daily AI Usage Record
+## 2. Daily AI Usage Record
 
-13 December 2026
+### 13 December 2026
 
 AI tool: ChatGPT
 
@@ -266,7 +269,7 @@ Completed and reviewed
 
 POL-003 – International Work & Tax Policy
 
-Completed and reviewed on 14 December 2026
+Revised; final review pending
 
 AI usage documentation
 
@@ -275,217 +278,86 @@ Created and updated
 GitHub handover
 
 Pending
+
 ### 14 December 2026
 
 **AI tool:** ChatGPT
 
-#### Purpose of AI Assistance
+**AI assistance and human contributions**
 
-##### Cross-Document Consistency Review
+- Cross-reviewed the initial three HR policies, business rules, synthetic datasets and workflow specifications. The HR Lead confirmed the revised POL-003 legal safeguards and requested consistent restrictions throughout the requirements.
+- Added BR-018 to business rules v1.1 and aligned SR-007 and AC-REMOTE-13 in workflow specifications v1.1. The HR Lead confirmed the changes; runtime enforcement remains untested.
+- Reviewed synthetic employee records and corrected the international remote work dataset filename to `international_remote_work.json` in the local repository.
+- Established the proposed common simulation and data snapshot date of 1 November 2026. Retained the existing demonstration dates and synthetic values.
+- Agreed that PTO email drafting is mandatory for the specified demonstration and international email drafting is optional, only when explicitly requested. The HR Lead accepted these design decisions for continued drafting; Technical Lead agreement was assumed for planning, not verified.
+- Prepared the interim cross-document consistency review v1.0, including a quality issue register and outstanding technical dependencies.
+- Used AI guidance for Git and GitHub repository setup, staging, committing and pushing the initial HR deliverables. The initial README was pushed to `main` and the 13-file HR baseline to `feature/hr-documents`; the user confirmed a clean tracking branch. Pull request creation, merge and partner approval were not confirmed. This records progress by the current review date, not independently timestamped Git history.
 
-- Reviewing consistency between the company profile,
-  master business rules, synthetic employee datasets,
-  HR policies and agentic workflow specifications.
-- Identifying inconsistencies, missing requirements
-  and potential implementation risks.
-- Reviewing employee entitlement calculations and
-  expected workflow outcomes.
-- Establishing a quality issue register and proposing
-  corrective actions.
+### 15 December 2026
 
-##### Business Rules and Safety Requirements
+**AI tool:** ChatGPT
 
-- Drafting BR-018: Legal and Regulatory Safeguards.
-- Updating the master business rules to version 1.1.
-- Aligning workflow safety requirement SR-007 with
-  BR-018.
-- Adding acceptance criterion AC-REMOTE-13.
-- Strengthening traceability between policy wording,
-  business rules, safety requirements and acceptance
-  criteria.
+#### Purpose of AI assistance
 
-##### Simulation and Workflow Design
+- Drafted and revised POL-004 – Information Security, POL-005 – Employee Benefits and POL-006 – Manager Approval and HR Procedures as Markdown documents with numbered sections for RAG retrieval and citations.
+- Aligned the new policies with the 18 master business rules, existing policies, synthetic records and two demonstration workflows.
+- Developed policy-specific review checklists and supported human review of policy wording, assumptions, file organisation and Markdown previews.
+- Reviewed the five synthetic employee profiles and four JSON datasets, including 15 manual calculation groups covering PTO, international remote work and wellness allowances.
+- Reviewed the six-document policy corpus, including the three PDF and three Markdown sources. Estimated approximately 35 page equivalents (17 PDF pages and 18 estimated Markdown page equivalents); the rendered Markdown page count has not been verified.
+- Identified the wellness eligibility wording discrepancy in POL-005 and proposed a targeted correction.
+- Generated workflow specifications v1.2, incorporating the common simulation reference date, revised demonstration prompts, optional international email drafting, FR-012 and proposed technical interface clarifications in section 8.1.
+- Generated consistency review v2.0, preserving traceability, the 16-section structure, all 18 business rules, 23 acceptance criteria and quality issue register QA-001 through QA-017.
+- Prepared technical handover requirements, including benefits retrieval, date-dependent MCP inputs, trusted simulation configuration, operational traces and non-mutation testing.
 
-- Identifying the risk of inconsistent results when
-  demonstration requests are assessed against the
-  actual system date.
-- Proposing alternative approaches to resolve this
-  issue.
-- Defining 1 November 2026 as the common simulation
-  reference date and synthetic data snapshot.
-- Retaining the existing synthetic employee balances
-  and demonstration dates.
-- Defining the requirement for consistent simulation
-  date handling across the application and MCP tools.
-- Clarifying mandatory and optional email drafting
-  requirements for the two agentic workflows.
-- Preparing updates to the workflow specifications
-  for version 1.2.
+#### Human contributions and verification
 
-##### Technical Coordination
+- Reviewed and accepted the three new policies, confirmed local saving and reviewed Markdown previews. Confirmed removal of the obsolete POL-004 duplicate.
+- Confirmed the POL-005 correction and all seven associated review criteria.
+- Confirmed the 15 manual calculation groups are consistent with the business rules and that the synthetic data documentation and filenames are correct.
+- Saved workflow specifications v1.2 and confirmed all 14 quality review criteria.
+- Downloaded, saved and reviewed consistency review v2.0 and confirmed all quality review criteria.
+- Retained the distinction between completed documentation and unverified technical implementation; did not treat checklist completion as evidence of runtime success.
 
-- Preparing a technical handover message describing
-  the revised business rules, simulation assumptions,
-  workflow scope and implementation dependencies.
-- Identifying technical decisions requiring alignment
-  with the Technical Lead.
+#### Example of corrective review: wellness eligibility
 
-#### Human Contributions
+The cross-document review identified that POL-005 section 4.1 used the wording “may qualify”, whereas BR-011 establishes eligibility for full-time and part-time employees with a proportional allowance. AI proposed the following replacement, which the HR Lead confirmed implementing locally:
 
-- Completed the quality review of the revised POL-003.
-- Confirmed that the revised policy addresses the
-  identified legal and regulatory safeguards.
-- Replaced the original POL-003 with the revised
-  policy document.
-- Corrected the international remote work dataset
-  filename and verified the local directory contents.
-- Reviewed and accepted the proposed BR-018.
-- Updated the master business rules to version 1.1.
-- Reviewed and updated SR-007.
-- Reviewed and added AC-REMOTE-13.
-- Selected the common simulation reference date
-  approach after considering the proposed options.
-- Accepted the proposed distinction between mandatory
-  and optional email drafting.
-- Reviewed the proposed technical handover message.
+> Full-time and part-time employees are eligible for the wellness allowance under BR-011.
+>
+> For employee-specific answers, verify the employee profile and recorded benefits eligibility for the relevant year. Do not assume individual eligibility from employment percentage alone.
 
-#### Design Decisions and Rationale
+This resolves ambiguity in the general policy while preserving the requirement to retrieve individual eligibility evidence. The local corrected file was confirmed by the HR Lead, not independently re-uploaded or tested. The correction is tracked as QA-017 in consistency review v2.0.
 
-##### Decision DD-001: Common Simulation Reference Date
+#### Design decisions and limitations
 
-**Selected approach:** 1 November 2026.
+| Decision | Rationale / status |
+|---|---|
+| Six policies in PDF and Markdown | Supports two source formats; actual rendered corpus size remains unverified. |
+| Simulation date: 1 November 2026 | Both demonstrations are prospective relative to the fictional date; trusted runtime configuration pending. |
+| PTO demonstration | E001 requests three working days; 12 available, hypothetical remainder 9; manager approval required and draft only. |
+| International demonstration | E002 requests 42 calendar days in Spain; 30 available, 12 over limit; HR, Tax and Information Security review required. |
+| International email drafting | Optional only when explicitly requested; three required tool operations for the demonstration. |
+| Benefits retrieval and date-dependent inputs | Proposed interfaces require Technical Lead agreement and implementation. |
+| Additional operational policy details | AI proposed security, escalation and procedural details for the fictional company; joint approval remains pending. |
 
-The synthetic employee records are treated as a
-fictional snapshot for this date.
+#### Deliverables and progress as of this entry
 
-The selected approach preserves the existing
-demonstration dates, employee balances and expected
-workflow calculations.
+| Deliverable | Status |
+|---|---|
+| HR policy corpus | 6/6 completed and human-reviewed at documentation level |
+| Business rules | 18/18 mapped; joint approval pending |
+| Synthetic datasets | 4/4; 15/15 manual calculation groups consistent |
+| Workflow specifications | v1.2 saved and reviewed; 23 acceptance criteria defined |
+| Consistency review | v2.0 saved and reviewed; 17 quality issues tracked |
+| Gold-standard evaluation | 0/20 cases completed at this stage |
+| Runtime workflows | 0/2 verified; automated validation and MCP testing pending |
+| AI usage log | Updated through 15 December; local verification pending |
+| Revised HR baseline GitHub commit and push | Pending |
+| Technical handover and joint approval | Pending |
 
-Benefits:
+No automated Python validation, MCP execution, deployed application testing or measured evaluation results are claimed in this entry. Human confirmations relate to local document review, not independent verification of the repository contents.
 
-- Reproducible demonstration results.
-- Consistent evaluation conditions.
-- Reduced implementation complexity.
-- No changes to the synthetic JSON data values.
-- Clear distinction between prospective and
-  retrospective requests.
-
-Technical dependency:
-
-The application must consistently apply the configured
-simulation reference date in the demonstration and
-evaluation environment.
-
-The reference date must be controlled by the
-application configuration rather than by unrestricted
-user input.
-
-Implementation and testing remain outstanding.
-
-##### Decision DD-002: Email Drafting Scope
-
-Workflow 1: Paid Time Off Request
-
-- Email drafting is mandatory for the primary
-  demonstration scenario.
-- The assistant prepares a draft request for the
-  employee's manager.
-- The assistant must not send the email.
-
-Workflow 2: International Remote Work Request
-
-- Email drafting is optional.
-- The primary workflow focuses on policy retrieval,
-  compliance assessment and escalation requirements.
-- An email draft may be generated when explicitly
-  requested by the employee.
-- The assistant must not send the email or approve
-  the arrangement.
-
-This decision reduces unnecessary implementation
-complexity while preserving the required multi-step
-agentic functionality.
-
-##### Decision DD-003: Legal and Regulatory Safeguards
-
-The revised POL-003 safeguards are reflected in:
-
-- BR-018: Legal and Regulatory Safeguards.
-- SR-007: Workflow Safety Requirements.
-- AC-REMOTE-13: International Remote Work
-  Acceptance Criteria.
-
-The assistant must distinguish internal company
-policy limits from external legal, tax, immigration
-and social security requirements.
-
-Individual regulatory assessments must be referred
-to HR and the relevant qualified specialists.
-
-#### Quality Review Findings
-
-| Issue | Finding | Status |
-|---|---|---|
-| QA-001 | POL-004 not yet completed | Open |
-| QA-002 | POL-005 not yet completed | Open |
-| QA-003 | POL-006 not yet completed | Open |
-| QA-004 | Domestic remote work history unavailable | Known limitation |
-| QA-005 | Individual work schedules and holiday calendars unavailable | Known limitation |
-| QA-007 | Joint team approval outstanding | Pending |
-| QA-008 | Incorrect JSON filename | Corrected |
-| QA-009 | Legal safeguards not fully aligned across documents | Documentation corrected; testing pending |
-| QA-010 | Demonstration date inconsistency | Design agreed by HR Lead; file updates and implementation to be verified |
-| QA-011 | Markdown formatting requires verification | Pending |
-| QA-012 | International workflow email scope unclear | Design agreed by HR Lead; file updates and implementation to be verified |
-
-QA-006 was consolidated into QA-010 to avoid
-duplicate tracking.
-
-#### Human Oversight and Critical Assessment
-
-The AI-generated project deliverables required
-iterative review and refinement.
-
-The consistency review identified that individually
-plausible documents may still contain inconsistencies
-when assessed together as a complete system.
-
-In particular:
-
-- Policy safeguards must be reflected in business
-  rules and measurable acceptance criteria.
-- Demonstration scenarios must use consistent
-  temporal assumptions.
-- Synthetic data limitations must be explicitly
-  documented.
-- Optional functionality must be distinguished from
-  mandatory workflow requirements.
-- AI-generated documentation must not be treated as
-  evidence of successful technical implementation.
-
-The HR and Quality Lead reviewed the proposed
-corrective actions and selected the preferred
-design approaches.
-
-#### Team Agreement Status
-
-The HR and Quality Lead accepted the proposed
-business and workflow design decisions.
-
-Work is proceeding under the assumption that these
-decisions are compatible with the planned technical
-architecture.
-
-Explicit confirmation from the Technical Lead
-remains outstanding.
-
-No technical implementation, system test or deployment
-result is claimed at this stage.
-
-
-
-3. Quality Assurance Approach
+## 3. Quality Assurance Approach
 
 The HR and Quality Lead is responsible for reviewing AI-generated business requirements, synthetic datasets, policy documents and workflow specifications for accuracy, internal consistency and alignment with the academic project requirements.
 
@@ -515,7 +387,7 @@ AI-generated outputs are treated as proposed drafts rather than automatically ac
 
 Final business rules, policy assumptions and technical interfaces remain subject to joint team review.
 
-4. Responsible AI Usage and Limitations
+## 4. Responsible AI Usage and Limitations
 
 All company information, HR policies and employee records used in this project are fictional.
 
@@ -541,79 +413,22 @@ The effectiveness of the RAG system and AI safety guardrails has not yet been es
 
 Successful policy drafting and human review do not constitute evidence of successful technical implementation.
 
-5. Outstanding Actions
-
 ## 5. Outstanding Actions
 
-### Business Requirements and HR Policies
+- Verify the updated AI usage log locally; commit and push the revised HR baseline to the existing feature branch.
+- Confirm pull request status, technical handover and joint approval of business rules, policies and interface assumptions.
+- Confirm read-only benefits retrieval, date inputs and simulation configuration with the Technical Lead.
+- Verify corpus ingestion and page-equivalent reporting; perform automated JSON schema, referential integrity and calculation validation.
+- Develop the 20-case gold-standard evaluation dataset and agree evaluation metrics and thresholds.
+- Test both implemented workflows against all 23 acceptance criteria, including clarification, escalation, grounded citations, tool selection and action safety.
+- Verify non-mutation, operational traces, MCP discovery and calls, CI and deployment behaviour.
+- Measure latency and compare retrieval configurations; document results, defects and corrective actions.
+- Validate the deployed application and prepare final documentation and video.
+- Consolidate this log with the Technical Lead’s AI usage documentation into the final `ai-tooling.md`.
 
-- Obtain formal joint team agreement on the master
-  business rules and workflow specifications.
-- Verify the simulation reference date updates in
-  the synthetic data documentation and workflow
-  specifications.
-- Complete the formal cross-document consistency
-  review.
-- Draft and review POL-004: Information Security Policy.
-- Draft and review POL-005: Employee Benefits Policy.
-- Draft and review POL-006: Manager Approval Policy.
-- Conduct a final consistency review of all six
-  HR policies.
+## 6. Change History
 
-### Technical Coordination
-
-- Confirm the five MCP tool names, schemas and
-  expected outputs with the Technical Lead.
-- Confirm the simulation reference date configuration.
-- Confirm mandatory and optional email drafting
-  requirements.
-- Complete the GitHub handover following repository
-  initialisation.
-- Verify Markdown formatting and repository structure.
-
-### Evaluation and Quality Assurance
-
-- Develop the gold-standard evaluation dataset.
-- Define and confirm evaluation metrics and
-  acceptance thresholds.
-- Conduct functional testing of both implemented
-  agentic workflows.
-- Evaluate RAG groundedness and citation accuracy.
-- Evaluate MCP tool selection and workflow completion.
-- Evaluate clarification, escalation and action
-  safety behaviour.
-- Test the legal and regulatory safeguards.
-- Test simulation date handling.
-- Conduct performance testing and comparative
-  evaluation.
-- Document identified defects and corrective actions.
-- Validate the deployed application.
-
-### Final Project Deliverables
-
-- Prepare the final project documentation.
-- Prepare and record the video demonstration.
-- Consolidate this AI usage log with the Technical
-  Lead's AI usage documentation into the final
-  project-level ai-tooling.md file.
-- Complete the final submission quality review.
-
-
-
-Conduct functional testing of both implemented agentic workflows.
-
-Evaluate RAG groundedness and citation accuracy.
-
-Evaluate MCP tool selection and workflow completion.
-
-Evaluate clarification, escalation and action safety behaviour.
-
-Conduct performance testing and comparative evaluation.
-
-Document identified defects and corrective actions.
-
-Validate the deployed application.
-
-Prepare the final project documentation and video demonstration.
-
-Consolidate this AI usage log with the Technical Lead's AI usage documentation into the final project-level ai-tooling.md file.
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 13 December 2026 | Initial AI usage and human oversight record. |
+| 2.0 | 15 December 2026 | Preserved the available initial record, reconstructed the 14 December entry from confirmed project activities, added 15 December activities and updated outstanding actions. |
