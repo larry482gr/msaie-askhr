@@ -61,6 +61,18 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+  /personas:
+    get:
+      operationId: personas
+      summary: Demonstration identities for the chat UI persona dropdown
+      description: Identifiers and names only, never balances or other records. Employee IDs are demonstration identifiers, not credentials (SR-009).
+      responses:
+        '200':
+          description: The synthetic employees available for the demonstration.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Personas' }
+        '503': { $ref: '#/components/responses/UnavailableError' }
   /openapi.yaml:
     get:
       operationId: openapi
@@ -195,6 +207,21 @@ components:
       required: [status]
       properties:
         status: { type: string }
+    Personas:
+      type: object
+      required: [personas]
+      properties:
+        personas:
+          type: array
+          items:
+            type: object
+            required: [employee_id, name]
+            properties:
+              employee_id: { type: string }
+              name: { type: string }
+              department: { type: string }
+              employment_country: { type: string }
+              office: { type: string }
     Health:
       type: object
       required: [status, components, engine, simulation_date]

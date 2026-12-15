@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from rag.answer import LLMError, OpenRouterClient
@@ -20,6 +20,9 @@ MAX_MESSAGE_CHARS = 2000
 MAX_BODY_BYTES = 16 * 1024
 REQUEST_TIMEOUT_S = 150.0
 OPENAPI_PATH = Path(__file__).with_name("openapi.yaml")
+STATIC_DIR = Path(__file__).with_name("static")
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 _STATUS = {"validation": 400, "workflow": 500, "tool": 502, "retrieval": 503, "infrastructure": 503}
 _EMPLOYEE_ID = re.compile(r"^[A-Za-z0-9_-]{1,20}$")
@@ -128,13 +131,39 @@ def create_app(service: Optional[ChatService] = None, executor: Any = None, brid
                 "simulation_date": settings.simulation_date.isoformat()}
         return jsonify(body), (503 if overall == "down" else 200)
 
+    @app.get("/personas")
+    def personas():
+        """Demo identities for the UI dropdown (D5). Identifiers only, no balances; read-only (SR-001, SR-009)."""
+        from mcp_server.data import DataError, DataStore
+
+        try:
+            rows = DataStore(settings.mock_data_dir).employees()
+        except DataError:
+            log.exception("personas: demonstration data unavailable")
+            return error_response("infrastructure", "The demonstration employee list is not available right now.")
+        return jsonify({"personas": [{k: r.get(k, "") for k in ("employee_id", "name", "department", "employment_country", "office")}
+                                     for r in rows]})
+
+    @app.get("/")
+    def ui():
+        return send_from_directory(STATIC_DIR, "index.html")
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("Content-Security-Policy", CSP)
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.path in ("/chat", "/health", "/personas"):
+            resp.headers.setdefault("Cache-Control", "no-store")
+        return resp
+
     @app.get("/openapi.yaml")
     def openapi():
         return Response(OPENAPI_PATH.read_text(encoding="utf-8"), mimetype="application/yaml")
 
     @app.errorhandler(404)
     def not_found(_):
-        return error_response("validation", "Unknown endpoint. Use POST /chat or GET /health.", 404)
+        return error_response("validation", "Unknown endpoint. Use POST /chat, GET /health or GET /personas.", 404)
 
     @app.errorhandler(405)
     def wrong_method(_):

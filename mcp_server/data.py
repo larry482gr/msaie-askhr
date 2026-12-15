@@ -68,5 +68,8 @@ class DataStore:
         row = self._international.get((employee_id, year))
         return dict(row) if row else None
 
+    def employees(self) -> List[Dict[str, Any]]:
+        return [dict(self._employees[k]) for k in sorted(self._employees)]
+
     def years(self) -> List[int]:
         return sorted({y for (_, y) in self._pto} | {y for (_, y) in self._international})

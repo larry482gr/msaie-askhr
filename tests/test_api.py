@@ -40,7 +40,7 @@ def test_openapi_document_is_valid_and_matches_the_routes(make_service):
     Draft202012Validator.check_schema({"components": SPEC["components"]})
     assert SPEC["openapi"].startswith("3.1")
     app = create_app(make_service()[0])
-    routes = {(r.rule, m) for r in app.url_map.iter_rules() for m in r.methods - {"HEAD", "OPTIONS"} if r.endpoint != "static"}
+    routes = {(r.rule, m) for r in app.url_map.iter_rules() for m in r.methods - {"HEAD", "OPTIONS"} if r.endpoint not in ("static", "ui")}
     documented = {(path, m.upper()) for path, item in SPEC["paths"].items() for m in item}
     assert routes == documented
 
@@ -214,3 +214,54 @@ def test_secrets_never_appear_in_responses(make_service, settings):
     texts = [c.get("/health").get_data(as_text=True), post(c, {"message": PTO_MSG}).get_data(as_text=True),
              post(c, {"message": ""}).get_data(as_text=True), c.get("/openapi.yaml").get_data(as_text=True)]
     assert all(secret not in t for t in texts) and secret not in repr(s)
+
+
+# ------------------------------------------------------------------ UI, personas, headers
+def test_ui_page_is_served_with_a_strict_content_security_policy(client):
+    r = client.get("/")
+    assert r.status_code == 200 and r.mimetype == "text/html"
+    html = r.get_data(as_text=True)
+    assert "<title>AskHR" in html and 'lang="en"' in html
+    csp = r.headers["Content-Security-Policy"]
+    assert "default-src 'self'" in csp and "unsafe-inline" not in csp and "unsafe-eval" not in csp
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert client.get("/static/app.js").status_code == 200 and client.get("/static/style.css").status_code == 200
+
+
+def test_ui_files_have_no_inline_script_and_no_unsafe_html_insertion():
+    static = Path(__file__).resolve().parents[1] / "app" / "static"
+    html = (static / "index.html").read_text(encoding="utf-8")
+    js = (static / "app.js").read_text(encoding="utf-8")
+    import re
+
+    assert not re.search(r"<script(?![^>]*\bsrc=)", html) and " onclick=" not in html and "style=" not in html
+    assert "http://" not in html + js and "https://" not in html + js  # nothing loaded from, or sent to, another site
+    for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+        assert banned not in js
+
+
+def test_personas_lists_demo_identities_only(client):
+    r = client.get("/personas")
+    assert r.status_code == 200
+    body = r.get_json()
+    assert_conforms(body, "Personas")
+    ids = [p["employee_id"] for p in body["personas"]]
+    assert ids == sorted(ids) and "E001" in ids and "E002" in ids
+    text = json.dumps(body).lower()
+    assert "balance" not in text and "remaining" not in text and "manager" not in text  # identifiers only
+    assert r.headers["Cache-Control"] == "no-store"
+
+
+def test_personas_reports_a_missing_data_directory_without_leaking_paths(make_service, tmp_path):
+    from dataclasses import replace
+
+    service, _ = make_service()
+    service.settings = replace(service.settings, mock_data_dir=tmp_path / "nowhere")
+    r = create_app(service).test_client().get("/personas")
+    assert r.status_code == 503 and r.get_json()["category"] == "infrastructure"
+    assert "nowhere" not in r.get_data(as_text=True)
+
+
+def test_hidden_attribute_is_not_overridden_by_component_styles():
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "style.css").read_text(encoding="utf-8")
+    assert "[hidden] { display: none !important; }" in css  # .busy uses display:flex and would otherwise stay visible

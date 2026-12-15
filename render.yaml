@@ -1,0 +1,64 @@
+# Render Blueprint: one free web service holding Flask, LangGraph, the MCP server (stdio subprocess) and Chroma (SRS 14.2).
+# Deploys are triggered by GitHub Actions only after the tests pass (autoDeploy is off), see .github/workflows/ci.yml.
+services:
+  - type: web
+    name: askhr
+    runtime: python
+    plan: free
+    autoDeploy: false
+    healthCheckPath: /health
+    # CPU-only torch first (the default build is too large for the free tier), then the app, then the policy index so the
+    # service starts with Chroma already populated (the model is cached in HF_HOME inside the project directory).
+    buildCommand: >-
+      pip install torch --index-url https://download.pytorch.org/whl/cpu &&
+      pip install -r requirements.txt &&
+      python scripts/build_index.py
+    # One worker: one MCP subprocess and one copy of the embedding model fit in 512 MB. Threads give concurrency.
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 180 --bind 0.0.0.0:$PORT wsgi:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: HF_HOME
+        value: /opt/render/project/src/.hf_cache
+      - key: TOKENIZERS_PARALLELISM
+        value: "false"
+      - key: SIMULATION_DATE
+        value: "2026-11-01"
+      # - key: LLM_TIMEOUT_S
+      #   value: 60
+      - key: LLM_REASONING_EFFORT
+        value: low
+      - key: LLM_MAX_TOKENS
+        value: "4000"
+      # # --- RAG ---
+      # - key: POLICY_DIR
+      #   value: "hr_policies"
+      # - key: MOCK_DATA_DIR
+      #   value: "mock_data"
+      # - key: CHROMA_DIR
+      #   value: ".chroma"
+      # - key: EMBEDDER
+      #   value: "huggingface"
+      # - key: EMBEDDING_MODEL
+      #   value: "sentence-transformers/all-MiniLM-L6-v2"
+      # - key: CHUNKING_STRATEGY
+      #   value: "section"
+      # - key: CHUNK_SIZE
+      #   value: 1000
+      # - key: CHUNK_OVERLAP
+      #   value: 100
+      # - key: TOP_K
+      #   value: 6
+      # - key: MIN_SCORE
+      #   value: 0.30
+      # - key: OPENROUTER_BASE_URL
+      #   value: "https://openrouter.ai/api/v1"
+      # Secrets and the model name are set in the Render dashboard, never in this file:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false
