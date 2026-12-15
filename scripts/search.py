@@ -46,7 +46,7 @@ def main() -> int:
         print("no results (is the index built? run scripts/build_index.py)")
         return 1
     for i, r in enumerate(results, 1):
-        print(f"{i}. {r['score']:.3f}  {r['document_id']} §{r['section_id']}  {r['section_title']}  (p{r['page']})")
+        print(f"{i}. {r['score']:.3f}  {r['document_id']} §{r['section_id']}  {r['section_title']}" + (f"  (p{r['page']})" if r["page"] else ""))
         print(f"   {r['text'][:200]}{'...' if len(r['text']) > 200 else ''}")
     return 0
 

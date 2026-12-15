@@ -39,3 +39,10 @@ def test_unknown_section_still_rejected_by_the_existing_check():
 def test_prompt_keeps_the_new_rules():
     p = answers.COMPOSE_SYSTEM
     assert "Add no advice" in p and "carry no citation" in p and "internal labels" in p
+
+
+def test_numbers_may_be_written_as_words_up_to_99():
+    for n, text in ((12, "twelve working days"), (42, "forty-two calendar days"), (42, "Forty two days"), (30, "thirty days"), (3, "three days")):
+        assert answers.number_present(text, n), (n, text)
+    assert not answers.number_present("twelve days", 13) and not answers.number_present("a hundred days", 100)
+    assert not answers.number_present("the 120 days", 12)      # digits must still match whole numbers

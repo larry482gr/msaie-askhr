@@ -43,7 +43,7 @@ def main() -> int:
     if result.citations:
         print("Sources:")
         for c in result.citations:
-            print(f"  {c['label']} {display(c)} (p{c['page']})")
+            print(f"  {c['label']} {display(c)} {'(p' + str(c['page']) + ')' if c.get('page') else ''}")
     for w in result.warnings:
         print(f"warning: {w}")
     return 0 if result.status != "error" else 1

@@ -25,7 +25,8 @@ PTO_REQUEST = "pto"
 INTERNATIONAL_REQUEST = "international_remote_work"
 REQUEST_TYPES = (PTO_REQUEST, INTERNATIONAL_REQUEST)
 
-# POL-003 section 5.2 names the manager and HR; POL-006 (pending) will define the final approver roles.
+# POL-003 section 5.2 names the manager (operational coverage) and HR (compliance reviews); POL-006 section 8.3 restates
+# that international remote work needs prior human approval. Re-check the roles here if POL-006 changes them.
 INTERNATIONAL_APPROVERS = ["manager", "hr"]
 EXCEPTION_REVIEWERS = ["HR", "Tax", "Information Security"]  # BR-008
 
@@ -35,8 +36,8 @@ LEGAL_NOTICE = (
     "are referred to HR and the relevant qualified specialists (BR-018, POL-003 section 6.2)."
 )
 SECURITY_REQUIREMENTS = [
-    "Use a company-managed device (BR-009, POL-003 section 6.3).",
-    "Use the company VPN when accessing company systems remotely (BR-010, POL-003 section 6.3).",
+    "Use a company-managed device (BR-009, POL-004 section 4.1; POL-003 section 6.3).",
+    "Use the company VPN when accessing company systems remotely (BR-010, POL-004 section 5.1; POL-003 section 6.3).",
     "Information Security may assess destination-specific risks (POL-003 section 6.3).",
 ]
 
@@ -208,7 +209,7 @@ def _assess_pto(store, simulation_date, employee, start: Optional[date], end: Op
     timing, notes, extra_refs = _timing_notes(start, simulation_date, PTO_REQUEST)
     escalations = ["HR"] if (short or timing == "retrospective") else []
     rules = ["BR-001" if employee["work_percentage"] == 100 else "BR-002", "BR-003"] + (["BR-004"] if short else [])
-    refs = ["POL-001 section 5.3", "POL-001 section 6.2", "POL-001 section 6.3"]
+    refs = ["POL-001 section 5.3", "POL-001 section 6.2", "POL-001 section 6.3", "POL-006 section 6.3"]
     if short:
         refs.append("POL-001 section 6.4")
         notes.append("The request exceeds the available balance and cannot proceed under the standard policy; contact HR to discuss alternatives.")
@@ -274,7 +275,8 @@ def _assess_international(store, simulation_date, employee, start: Optional[date
         escalations.append("HR")
 
     refs = ["POL-003 section 4.1", "POL-003 section 4.2", "POL-003 section 4.3", "POL-003 section 5.2",
-            "POL-003 section 6.2", "POL-003 section 6.3"]
+            "POL-003 section 6.2", "POL-003 section 6.3", "POL-004 section 9.2", "POL-004 section 4.1",
+            "POL-004 section 5.1", "POL-006 section 8.3"]
     if excess:
         refs.append("POL-003 section 5.3")
         notes.append(f"The request exceeds the standard annual limit by {excess} calendar days and cannot proceed under the standard policy. "

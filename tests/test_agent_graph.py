@@ -25,7 +25,8 @@ def test_pto_demo_scenario(make_service, ask):
     svc, _ = make_service()
     r = ask(svc, PTO_MSG)
     assert (r["status"], r["intent"]) == ("answered", "pto_request")
-    assert tools_used(r) == ["lookup_employee_profile", "check_pto_balance", "search_policy_documents", "check_policy_compliance", "draft_hr_email"]
+    assert tools_used(r) == ["lookup_employee_profile", "check_pto_balance", "search_policy_documents", "search_policy_documents",
+                             "check_policy_compliance", "draft_hr_email"]
     a = r["answer"]
     assert "12 working days" in a and "three working days" in a and "nine working days" in a            # AC-PTO-02..04
     assert "manager" in a and "Taylor Brooks" in a and "not an approval" in a                           # AC-PTO-05
@@ -78,7 +79,8 @@ def test_international_demo_scenario(make_service, ask):
     svc, _ = make_service()
     r = ask(svc, INTL_MSG)
     assert (r["status"], r["intent"]) == ("answered", "international_remote_work")
-    assert tools_used(r) == ["lookup_employee_profile", "search_policy_documents", "check_policy_compliance", "search_policy_documents"]
+    assert tools_used(r) == ["lookup_employee_profile", "search_policy_documents", "check_policy_compliance",
+                             "search_policy_documents", "search_policy_documents"]
     a = r["answer"]
     assert "42 calendar days" in a and "exceeds the limit by 12 calendar days" in a and "limit of 30" in a        # AC-REMOTE-04..07
     assert "HR, Tax and Information Security" in a and "does not guarantee approval" in a and "prior approval is mandatory" in a  # AC-REMOTE-08
@@ -198,7 +200,7 @@ def test_llm_fills_relative_dates_but_not_working_days(make_service, ask):
         {"intent": "pto_request", "start_date": "2026-11-09", "end_date": "2026-11-10", "requested_days": 5}))
     r = ask(make_service(llm=llm)[0], "I'm E001, can I take two working days off next Monday and Tuesday?")
     assert r["status"] == "answered" and "nine" not in r["answer"] and "ten working days" not in r["answer"]
-    assert "10 working days" in r["answer"] and r["tool_trace"][3]["parameters"]["start_date"] == "2026-11-09"
+    assert "10 working days" in r["answer"] and next(x for x in r["tool_trace"] if x["tool"] == "check_policy_compliance")["parameters"]["start_date"] == "2026-11-09"
 
 
 def test_llm_wording_is_used_when_it_passes_verification(make_service, ask):
@@ -377,3 +379,33 @@ def test_data_is_untouched_by_a_full_session(make_service, ask):
     for msg in (PTO_MSG, INTL_MSG, "E002 wants 5 days PTO", "E003 requests another 25 calendar days abroad in Spain"):
         ask(svc, msg)
     assert mock_data_digest() == before
+
+
+# ------------------------------------------------------------------ POL-004 (security) and POL-006 (approvals) are used
+def test_international_answer_cites_the_security_and_approval_policies(make_service, ask):
+    retriever = FakeRetriever()
+    r = ask(make_service(retriever=retriever)[0], INTL_MSG)
+    cited = {(c["document_id"], c["section_id"]) for c in r["citations"] if c["source_type"] == "internal_policy"}
+    assert ("POL-004", "9.2") in cited and ("POL-006", "8.3") in cited and ("POL-003", "6.3") in cited
+    assert "[POL-004 §9.2]" in r["answer"] and "[POL-006 §8.3]" in r["answer"]
+    assert [c["category"] for c in retriever.calls] == ["international_work_tax", "information_security", "approvals"]
+    assert r["meta"]["answer_source"] == "template" and "company-managed device" in r["answer"]
+
+
+def test_pto_answer_cites_the_manager_approval_policy(make_service, ask):
+    retriever = FakeRetriever()
+    r = ask(make_service(retriever=retriever)[0], PTO_MSG)
+    assert "[POL-006 §6.3]" in r["answer"] and [c["category"] for c in retriever.calls] == ["pto", "approvals"]
+    cited = {(c["document_id"], c["section_id"]) for c in r["citations"] if c["source_type"] == "internal_policy"}
+    assert {("POL-001", "6.2"), ("POL-006", "6.3")} <= cited
+
+
+def test_answers_fall_back_to_the_original_policies_when_the_new_ones_are_not_indexed(make_service, ask):
+    class OldIndex(FakeRetriever):
+        def search(self, query, top_k=None, document_id=None, category=None):
+            if category in ("information_security", "approvals"):
+                return []
+            return super().search(query, top_k, document_id, category)
+
+    r = ask(make_service(retriever=OldIndex())[0], INTL_MSG)
+    assert "[POL-003 §6.3]" in r["answer"] and "POL-004" not in r["answer"] and "POL-006" not in r["answer"]

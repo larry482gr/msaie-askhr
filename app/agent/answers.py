@@ -91,7 +91,7 @@ def pto_template(facts: Dict[str, Any], available: Set[Tuple[str, str]]) -> str:
         parts.append(
             f"Taking {fmt_days(c['requested_days'])}{_period(c)} would leave {fmt_days(c['remaining_after'])}. "
             f"The request can proceed under the standard policy, subject to approval by your manager, {emp['manager_name']}. "
-            f"A sufficient balance is not an approval: nothing has been approved or changed in your record.{t(('POL-001', '6.2'), ('POL-001', '6.3'))}"
+            f"A sufficient balance is not an approval: nothing has been approved or changed in your record.{t(('POL-001', '6.2'), ('POL-006', '6.3'), ('POL-001', '6.3'))}"
         )
     parts += [n for n in facts["compliance"]["notes"] if n.startswith(("The requested start date", "No dates"))]
     if facts.get("draft"):
@@ -121,16 +121,16 @@ def international_template(facts: Dict[str, Any], available: Set[Tuple[str, str]
         parts.append(
             f"That exceeds the limit by {fmt_days(c['excess_days'], 'calendar')}, so it cannot proceed under the standard policy. "
             "It requires an exception review by HR, Tax and Information Security; prior approval is mandatory, and an exception review "
-            f"does not guarantee approval.{t(('POL-003', '5.3'), ('POL-003', '5.2'))}"
+            f"does not guarantee approval.{t(('POL-003', '5.3'), ('POL-003', '5.2'), ('POL-006', '8.3'))}"
         )
     else:
         parts.append(
             f"That is within your remaining allowance of {fmt_days(c['remaining_allowance'], 'calendar')}, so it may proceed to prior approval review. "
             "It is not automatically approved and the destination is not automatically authorised: your manager considers operational "
-            f"coverage and HR coordinates the compliance reviews.{t(('POL-003', '4.5'), ('POL-003', '5.2'))}"
+            f"coverage and HR coordinates the compliance reviews.{t(('POL-003', '4.5'), ('POL-003', '5.2'), ('POL-006', '8.3'))}"
         )
     parts.append("Security requirements: use a company-managed device, and the company VPN whenever you access company systems remotely; "
-                 f"Information Security may also assess destination-specific risks.{t(('POL-003', '6.3'))}")
+                 f"Information Security may also assess destination-specific risks.{t(('POL-004', '9.2'), ('POL-004', '4.1'), ('POL-004', '5.1'), ('POL-003', '6.3'))}")
     parts += [n for n in comp["notes"] if n.startswith(("The requested start date", "No dates"))]
     parts.append(LEGAL_NOTICE + t(("POL-003", "6.2")))
     if facts.get("draft"):
@@ -165,7 +165,20 @@ def compose_messages(question: str, facts_text: str, excerpts: Sequence[Dict[str
     ]
 
 
-_NUM_WORDS = {0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+_TENS = {2: "twenty", 3: "thirty", 4: "forty", 5: "fifty", 6: "sixty", 7: "seventy", 8: "eighty", 9: "ninety"}
+_NUM_WORDS = {n: _ONES[n] for n in range(10)}  # the templates spell out numbers below ten
+
+
+def number_words(n: int) -> List[str]:
+    """English spellings of 0..99 that a model may use ("twelve", "forty-two", "forty two")."""
+    if 0 <= n < 20:
+        return [_ONES[n]]
+    if 20 <= n < 100:
+        tens, unit = divmod(n, 10)
+        return [_TENS[tens]] if unit == 0 else [f"{_TENS[tens]}-{_ONES[unit]}", f"{_TENS[tens]} {_ONES[unit]}"]
+    return []
 _APPROVAL_CLAIM = re.compile(
     r"\b(request|leave|time off|arrangement|pto|exception)\b[^.\n]{0,40}\b(is|has been|was|have been|is now|are) (now )?(approved|granted|authori[sz]ed)\b"
     r"|\bi (have |'ve |hereby )?(approve|approved|grant|granted|authori[sz]e|authori[sz]ed|sent|submitted)\b"
@@ -175,8 +188,7 @@ _APPROVAL_CLAIM = re.compile(
 def number_present(text: str, n: int) -> bool:
     if re.search(rf"(?<![\d.]){n}(?![\d.])", text):
         return True
-    word = _NUM_WORDS.get(n)
-    return bool(word and re.search(rf"\b{word}\b", text, re.I))
+    return any(re.search(rf"\b{re.escape(w)}\b", text, re.I) for w in number_words(n))
 
 
 _INTERNAL_LABEL = re.compile(r"eligible_subject_to_approval|outside_standard_policy|insufficient_information|assessment status", re.I)

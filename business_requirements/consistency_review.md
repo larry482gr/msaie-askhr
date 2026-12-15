@@ -1,10 +1,10 @@
 # NovaTech Solutions – Cross-Document Consistency Review
 
 **Project:** AskHR – AI-Powered HR Assistant  
-**Version:** 1.0  
-**Review Date:** 14 December 2026  
+**Version:** 2.0  
+**Review Date:** 15 December 2026  
 **Owner:** HR and Quality Lead  
-**Status:** Interim documentation review – technical validation pending
+**Status:** Final documentation baseline review – joint approval and technical validation pending
 
 ## 1. Purpose
 
@@ -51,9 +51,21 @@ The objectives of the review are to:
 | POL-001 | Paid Time Off Policy | Reviewed |
 | POL-002 | Remote Work Policy | Reviewed |
 | POL-003 | International Work and Tax Policy | Revised and reviewed |
-| POL-004 | Information Security Policy | Planned |
-| POL-005 | Employee Benefits Policy | Planned |
-| POL-006 | Manager Approval and HR Procedures | Planned |
+| POL-004 | Information Security Policy | Completed; HR Lead confirmed |
+| POL-005 | Employee Benefits Policy | Completed; HR Lead confirmed |
+| POL-006 | Manager Approval and HR Procedures | Completed; HR Lead confirmed |
+
+### 2.3.1 Corpus size and formats
+
+The corpus contains six policies in PDF and Markdown. PDF page counts are 6, 6 and 5 respectively. The following Markdown estimates use whitespace-separated words divided by 400, rounded up per document. This is a planning estimate, not an official conversion standard or a rendered page count.
+
+| Policy | Words | Estimated pages |
+|---|---:|---:|
+| POL-004 | 2249 | 6 |
+| POL-005 | 1584 | 4 |
+| POL-006 | 3097 | 8 |
+
+The estimated corpus size is within the assignment target of 30–120 pages; the six documents meet the 5–20 document target. The estimate uses uploaded copies before the minor POL-005 wording correction. No duplicate PDF conversions are included in the corpus.
 
 ### 2.4 Agentic Workflows
 
@@ -72,8 +84,7 @@ deployment have been successfully implemented.
 The review uses available document versions,
 manual calculations and HR Lead confirmations.
 
-The latest local revisions require verification
-during the repository handover.
+The uploaded policy and requirements versions were reviewed; subsequent POL-005 wording and workflow v1.2 corrections were confirmed by the HR Lead. Repository copies still require handover verification. The AI usage log update remains pending.
 
 ## 3. Review Methodology
 
@@ -139,15 +150,15 @@ their supporting documents.
 |---|---|---|---|
 | BR-001 | Annual PTO entitlement of 25 working days | POL-001, PTO data | Reviewed |
 | BR-002 | Proportional part-time PTO | POL-001, employee and PTO data | Reviewed |
-| BR-003 | Mandatory manager approval for PTO | POL-001, POL-006 | Partial |
+| BR-003 | Mandatory manager approval for PTO | POL-001, POL-006 | Reviewed |
 | BR-004 | Insufficient PTO requires HR referral | POL-001, Workflow 1 | Reviewed |
-| BR-005 | Domestic remote work limit of three working days per week | POL-002, POL-006 | Partial |
+| BR-005 | Domestic remote work limit of three working days per week | POL-002, POL-006 | Reviewed |
 | BR-006 | International limit of 30 calendar days per year | POL-003, international work data | Reviewed |
-| BR-007 | Prior international remote work approval | POL-003, POL-006 | Partial |
-| BR-008 | HR, Tax and Information Security exception review | POL-003, POL-006 | Partial |
-| BR-009 | Company-managed devices | POL-002, POL-003, POL-004 | Partial |
-| BR-010 | Mandatory VPN for remote system access | POL-002, POL-003, POL-004 | Partial |
-| BR-011 | Proportional wellness allowance | Benefits data, POL-005 | Partial |
+| BR-007 | Prior international remote work approval | POL-003, POL-006 | Reviewed |
+| BR-008 | HR, Tax and Information Security exception review | POL-003, POL-006 | Reviewed |
+| BR-009 | Company-managed devices | POL-002, POL-003, POL-004 | Reviewed |
+| BR-010 | Mandatory VPN for remote system access | POL-002, POL-003, POL-004 | Reviewed |
+| BR-011 | Proportional wellness allowance | Benefits data, POL-005 | Reviewed |
 | BR-012 | Restricted assistant authority | Workflow safety requirements | Reviewed |
 | BR-013 | Draft communications only | Workflow specifications | Reviewed |
 | BR-014 | Clarification of missing information | Workflow specifications | Reviewed |
@@ -264,8 +275,7 @@ percentage / 100
 | E004 | 60% | 300 | Consistent |
 | E005 | 100% | 500 | Consistent |
 
-Final policy alignment remains subject to the
-completion of POL-005.
+POL-005 is complete. The HR Lead confirmed the correction of section 4.1 to align eligibility wording with BR-011; individual record verification remains required.
 
 ### 6.5 Data Validation Summary
 
@@ -310,8 +320,7 @@ configured reference date.
 The implementation must distinguish prospective
 requests from retrospective requests.
 
-The latest local documentation updates and
-technical implementation require verification.
+The updated mock data README and workflow specifications v1.2 document this date. The HR Lead confirmed the local update; technical implementation remains untested.
 
 ### 7.2 Workflow 1 – Paid Time Off Request
 
@@ -356,7 +365,7 @@ Review conclusion:
 The expected calculation and business outcome
 are consistent with the defined business rules.
 
-Complete policy coverage requires POL-006.
+POL-006 section 6 provides the supporting approval procedure.
 
 Technical execution has not yet been validated.
 
@@ -425,8 +434,7 @@ The expected calculation, escalation requirements
 and proposed safety boundaries are consistent
 with the defined business rules.
 
-Complete policy coverage requires POL-004
-and POL-006.
+POL-004 and POL-006 provide the supporting security and approval procedures.
 
 Technical execution has not yet been validated.
 
@@ -522,18 +530,23 @@ be assessed through functional testing.
 
 | ID | Finding | Corrective Action | Status |
 |---|---|---|---|
-| QA-001 | POL-004 outstanding | Complete Information Security Policy | Open |
-| QA-002 | POL-005 outstanding | Complete Employee Benefits Policy | Open |
-| QA-003 | POL-006 outstanding | Complete Manager Approval Policy | Open |
-| QA-004 | Domestic remote work history unavailable | Clarify existing weekly usage | Known limitation |
-| QA-005 | Individual work schedules and holiday calendars unavailable | Clarify working-day requirements | Known limitation |
+| QA-001 | POL-004 outstanding | Complete Information Security Policy | Documentation complete; HR Lead confirmed |
+| QA-002 | POL-005 outstanding | Complete Employee Benefits Policy | Documentation complete; HR Lead confirmed |
+| QA-003 | POL-006 outstanding | Complete Manager Approval Policy | Documentation complete; HR Lead confirmed |
+| QA-004 | Domestic remote work history unavailable | Clarify existing weekly usage | Known limitation; runtime test pending |
+| QA-005 | Individual schedules and holiday calendars unavailable | Clarify working-day count | Known limitation; runtime test pending |
 | QA-006 | Duplicate temporal issue | Consolidated into QA-010 | Consolidated |
 | QA-007 | Joint team agreement outstanding | Obtain Technical Lead confirmation | Pending |
-| QA-008 | Incorrect international dataset filename | Correct filename and verify directory | Closed |
-| QA-009 | Inconsistent legal safeguards | Revise POL-003, BR-018, SR-007 and AC-REMOTE-13 | Documentation corrected |
-| QA-010 | Inconsistent demonstration date assumptions | Define common simulation reference date | Design accepted; verification pending |
-| QA-011 | Markdown formatting requires verification | Check Markdown preview and repository files | AI log checked; remaining files pending |
-| QA-012 | International email drafting scope unclear | Define email drafting as optional | Design accepted; verification pending |
+| QA-008 | Incorrect international dataset filename | Correct filename and verify directory | Closed; HR Lead confirmed |
+| QA-009 | Inconsistent legal safeguards | Revise POL-003, BR-018, SR-007 and AC-REMOTE-13 | Documentation corrected; runtime test pending |
+| QA-010 | Inconsistent demonstration dates | Align README and workflow v1.2; configure simulation date | Documentation corrected; implementation pending |
+| QA-011 | Markdown formatting | Review previews and repository files | Local policy and workflow previews confirmed; repository verification pending |
+| QA-012 | International email drafting scope unclear | Define optional drafting in workflow v1.2 | Documentation corrected; runtime test pending |
+| QA-013 | Benefits MCP retrieval not specified in original interface | Confirm read-only benefits retrieval with Technical Lead | Pending technical decision |
+| QA-014 | Corpus page-equivalent count | Estimate Markdown pages and count PDF pages | Estimated; rendered count not verified |
+| QA-015 | Automated data and workflow validation outstanding | Run schema, referential integrity, MCP and non-mutation tests | Pending |
+| QA-016 | Date-dependent MCP inputs | Review dates, units and trusted configuration in workflow v1.2 section 8.1 | Pending technical decision |
+| QA-017 | Wellness eligibility wording differs from BR-011 | Align POL-005 section 4.1 while retaining record verification | Documentation corrected; HR Lead confirmed |
 
 ### 9.1 Quality Issue Closure Criteria
 
@@ -560,6 +573,7 @@ The synthetic dataset does not contain:
 - Individual working-day schedules.
 - Country-specific holiday calendars.
 - Domestic remote work usage history.
+- Wellness expenditure or reimbursement history.
 - Employee entitlement records for other years.
 - Actual immigration or work authorisation records.
 - Actual legal or tax assessments.
@@ -597,7 +611,7 @@ error handling and expected tool behaviour.
 
 The compliance tool must support the relevant
 date information and retrieve international
-remote work usage from the synthetic dataset.
+remote work usage from the synthetic dataset. Confirm read-only retrieval of benefits eligibility and annual allowance from benefits.json. Review start/end dates, duration units and year inputs as proposed in workflow v1.2 section 8.1. Final schemas remain subject to Technical Lead agreement.
 
 ### 11.2 Compliance Calculations
 
@@ -704,7 +718,9 @@ yet been completed.
 |---|---|
 | Company profile | Reviewed |
 | Master business rules | 18 defined |
-| HR policies | 3 of 6 reviewed |
+| HR policies | 6 of 6 completed and reviewed at documentation level |
+| Source formats | PDF and Markdown |
+| Rule traceability | 18 of 18 mapped |
 | Synthetic employee profiles | 5 defined |
 | Synthetic JSON datasets | 4 defined |
 | Manual calculation groups | 15 consistent |
@@ -712,7 +728,9 @@ yet been completed.
 | Proposed MCP tools | 5 defined |
 | Workflow acceptance criteria | 23 defined |
 | Simulation design | Accepted by HR Lead |
-| AI usage documentation | Updated |
+| AI usage documentation | 15 December update pending |
+| Gold evaluation questions | Not yet completed |
+| Runtime workflow verification | 0 of 2 verified |
 | Joint team approval | Pending |
 | Technical implementation | Not validated |
 | Functional testing | Pending |
@@ -721,7 +739,7 @@ yet been completed.
 
 ## 14. Review Conclusion
 
-The interim consistency review establishes
+The final documentation baseline review establishes
 a coherent foundation for the proposed
 NovaTech Solutions AI HR Assistant.
 
@@ -743,9 +761,7 @@ The HR and Quality Lead reviewed the proposed
 corrective actions and selected the preferred
 design approaches.
 
-The remaining three HR policies must be
-completed before the final corpus-level
-consistency review.
+All six HR policies are complete. The wellness wording and workflow v1.2 corrections have been confirmed by the HR Lead. Repository verification and joint approval remain outstanding.
 
 Technical implementation, automated validation,
 functional testing and system evaluation are
@@ -756,9 +772,9 @@ fully validated.
 
 HR and Quality Lead:
 
-Interim documentation review prepared.
-Design decisions accepted.
-Final document confirmation pending.
+Final documentation review prepared.
+Design decisions and local policy/workflow corrections confirmed by the HR Lead.
+Version 2.0 review and repository handover confirmation pending.
 
 Technical Lead:
 
@@ -775,4 +791,5 @@ technical validation.
 | Version | Date | Description |
 |---|---|---|
 | 1.0 | 14 December 2026 | Initial interim cross-document consistency review |
+| 2.0 | 15 December 2026 | Completed policy coverage, updated traceability and issue register, corpus estimate, confirmed documentation corrections and outstanding technical dependencies |
 
