@@ -22,6 +22,12 @@ services:
         value: production
       - key: LOG_LEVEL
         value: INFO
+      # 512 MB cannot hold PyTorch plus Chroma plus the app (the first deploy was killed for memory), so the
+      # service runs the same MiniLM model through onnxruntime. The model is cached inside the project directory.
+      - key: EMBEDDER
+        value: onnx
+      - key: ONNX_CACHE_DIR
+        value: /opt/render/project/src/.onnx_cache
       - key: HF_HOME
         value: /opt/render/project/src/.hf_cache
       - key: TOKENIZERS_PARALLELISM

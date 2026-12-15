@@ -51,7 +51,7 @@ def test_ci_never_receives_the_llm_key():
 
 def test_gitignore_keeps_secrets_and_generated_data_out():
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").split()
-    for must in (".env", ".chroma/", ".hf_cache/", "venv/"):
+    for must in (".env", ".chroma/", ".hf_cache/", ".onnx_cache/", "venv/"):
         assert must in lines
     assert "!.env.example" in lines
     assert "hr_policies/" not in lines and "mock_data/" not in lines
