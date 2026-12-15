@@ -10,7 +10,7 @@ from typing import Mapping, Optional
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CHUNKING_STRATEGIES = ("section", "plain")
-EMBEDDERS = ("huggingface", "hashing")
+EMBEDDERS = ("huggingface", "onnx", "hashing")
 
 # SRS SC-5: the one permitted embedding model.
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"

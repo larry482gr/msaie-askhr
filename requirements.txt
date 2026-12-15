@@ -4,6 +4,7 @@ langchain-text-splitters>=0.3
 langchain-huggingface>=0.1
 sentence-transformers>=3.0
 chromadb>=0.5
+tokenizers>=0.19   # needed by chromadb's ONNX MiniLM embedder (EMBEDDER=onnx)
 python-dotenv>=1.0
 requests>=2.31
 

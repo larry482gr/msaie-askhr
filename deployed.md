@@ -27,7 +27,8 @@
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | dashboard (secret) | LLM access |
 | `LLM_REASONING_EFFORT`, `LLM_MAX_TOKENS` | `render.yaml` | keeps reasoning models from using the whole token budget |
 | `SIMULATION_DATE` | `render.yaml` | fixed reference date for the demonstration (2026-11-01) |
-| `HF_HOME` | `render.yaml` | model cache inside the project directory so build-time downloads exist at runtime |
+| `EMBEDDER`, `ONNX_CACHE_DIR` | `render.yaml` | `onnx` = same MiniLM model without PyTorch (fits 512 MB); its model is cached in the project directory |
+| `HF_HOME` | `render.yaml` | model cache inside the project directory (used only if `EMBEDDER=huggingface`) |
 | `PYTHON_VERSION`, `APP_ENV`, `LOG_LEVEL`, `TOKENIZERS_PARALLELISM` | `render.yaml` | runtime |
 
 ## Operations
@@ -40,5 +41,9 @@
 
 ## Known risks
 
-- Memory: torch (CPU), MiniLM, Chroma and Flask must fit in 512 MB. Check the Render metrics after the first deploy.
+- Memory: the first deploy (PyTorch embedder) was killed by Render with "Out of memory (used over 512Mi)" right after the
+  embedding model loaded. The service therefore sets `EMBEDDER=onnx`: the same all-MiniLM-L6-v2 model run by onnxruntime
+  (the export that chromadb ships), with no PyTorch in the running service. Compare locally with
+  `EMBEDDER=onnx python scripts/memcheck.py` and `EMBEDDER=huggingface python scripts/memcheck.py`, then check the
+  Render "Metrics" tab. If 512 MB is still not enough, change the instance type to Standard (2 GB) in the dashboard.
 - The post-deploy smoke test in CI can pass against the previous instance while the new build is still starting.
