@@ -123,7 +123,7 @@ def create_app(service: Optional[ChatService] = None, executor: Any = None, brid
         }
         if mcp["status"] != "up":
             overall = "down"
-        elif retrieval["status"] == "down" or llm_status in ("down", "not_configured"):
+        elif retrieval["status"] in ("down", "warming") or llm_status in ("down", "not_configured"):
             overall = "degraded"
         else:
             overall = "ok"
