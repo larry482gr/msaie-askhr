@@ -55,3 +55,11 @@ def test_gitignore_keeps_secrets_and_generated_data_out():
         assert must in lines
     assert "!.env.example" in lines
     assert "hr_policies/" not in lines and "mock_data/" not in lines
+
+
+def test_gunicorn_builds_the_app_in_the_worker_not_the_master():
+    conf = (ROOT / "gunicorn.conf.py").read_text(encoding="utf-8")
+    assert "def post_fork" in conf and ".start()" in conf
+    assert "--preload" not in SERVICE["startCommand"]
+    wsgi = (ROOT / "wsgi.py").read_text(encoding="utf-8")
+    assert "app = ProcessApp(create_app)" in wsgi and "app = create_app()" not in wsgi
