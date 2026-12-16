@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import threading
 import time
 from typing import Any, Coroutine, Dict, Optional
@@ -34,6 +35,7 @@ class McpBridge:
         self._ready = threading.Event()
         self._broken = False
         self._restart_lock = threading.Lock()
+        self._pid = os.getpid()
         self.start_error: Optional[str] = None
         self.tools: list = []
         self.retrieval: Dict[str, Any] = {"status": "warming"}
@@ -94,11 +96,18 @@ class McpBridge:
             self._launch(60.0)
 
     # ---- use
+    def _foreign(self) -> bool:
+        """True in a forked child: the loop thread and the tool-server pipes belong to the parent process."""
+        return os.getpid() != self._pid
+
     @property
     def connected(self) -> bool:
         return self._client is not None and not self._broken and not self.start_error
 
     async def call(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        if self._foreign():
+            log.error("the tool-server bridge was created in pid %s but is used in pid %s (fork after start)", self._pid, os.getpid())
+            return {"ok": False, "error": {"code": "INTERNAL_ERROR", "message": "The tool server is not running."}, "meta": {"tool": name}}
         if self._client is None or self._broken:
             await asyncio.get_running_loop().run_in_executor(None, self._restart)
         if self._client is None:
@@ -116,6 +125,8 @@ class McpBridge:
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
     def health(self, ping_timeout: float = 5.0) -> Dict[str, Any]:
+        if self._foreign():
+            return {"status": "down", "detail": "started in another process"}
         if not self.connected:
             return {"status": "down", "detail": self.start_error or "not connected"}
         if self.retrieval.get("status") == "warming":
@@ -124,5 +135,7 @@ class McpBridge:
             tools = self.run(self._client.list_tools(), timeout=ping_timeout)  # type: ignore[union-attr]
             return {"status": "up", "tools": len(tools)}
         except Exception:  # noqa: BLE001
+            log.warning("health: the tool server did not answer a ping within %.0fs (loop thread alive: %s)",
+                        ping_timeout, self._thread.is_alive())
             # A slow answer is not a broken transport: only a failed tool call (see call()) triggers a restart.
             return {"status": "down", "detail": "no response"}
