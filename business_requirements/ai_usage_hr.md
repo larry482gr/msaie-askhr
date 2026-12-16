@@ -1,7 +1,7 @@
 # AI Usage Log – HR and Quality Lead
 
-Version: 2.1 
-Last updated: 15 December 2026
+Version: 2.1  
+Last updated: 16 December 2026
 
 ## 1. Project Information
 
@@ -356,72 +356,31 @@ This resolves ambiguity in the general policy while preserving the requirement t
 | Technical handover and joint approval | Pending |
 
 No automated Python validation, MCP execution, deployed application testing or measured evaluation results are claimed in this entry. Human confirmations relate to local document review, not independent verification of the repository contents.
+
 #### Additional activities – technical review and evaluation preparation
 
-**AI-assisted technical review**
+- ChatGPT assisted with static reviews of PRs #3–#6 and subsequently reviewed the integrated main baseline at commit `087ba99`. The initial consolidated review did not adequately account for stacked PR dependencies and integration sequencing. The Technical Lead provided corrective feedback; subsequent review focused on integrated main and observed evidence rather than repeating speculative findings.
+- The integrated review inspected repository files and reported successful CI validation (run `49640413712`). AI did not independently execute the tests or verify a live deployment at that stage. Employee-specific benefits retrieval and general policy citation validation remained evaluation priorities.
+- The HR Lead updated the local repository, created `feature/evaluation`, saved and validated the 20-case gold-standard JSON using Python, and committed it as `fed0d99`. ChatGPT assisted with scenario selection, expected outcomes, source references and scoring design. Joint review remained pending.
 
-- Used ChatGPT to review technical pull requests #3–#6 against the HR business requirements and workflow specifications.
-- Reviewed the integrated main branch at commit `087ba99`, tagged `v0.0.1-pre-deployment`.
-- Reviewed available CI results, policy ingestion tests, MCP contract tests and workflow implementation.
-- Identified two areas requiring further evaluation: employee-specific benefits retrieval and citation accuracy in general policy responses.
+### 16 December 2026
 
-**Critical assessment of AI-assisted review**
+**AI tool:** ChatGPT
 
-The initial AI-assisted technical review assessed individual pull requests against the complete project requirements without sufficiently considering their implementation sequence and dependencies.
+#### AI assistance and human contributions
 
-The Technical Lead provided feedback that this approach resulted in repetitive and premature findings.
+- ChatGPT assisted with the evaluation methodology, results CSV, defect register and reproducibility README. The HR Lead saved and committed the files (methodology `17d567e`, preliminary results `78b801a`, defect register `b886722`, README `092ceeb`). Proposed thresholds are internal quality targets, not official grading thresholds.
+- The Technical Lead reported deployment at https://askhr-rxje.onrender.com/. The HR Lead opened the application, selected synthetic employee personas, submitted questions, expanded sources and tool traces, and captured screenshots. ChatGPT interpreted the supplied screenshots and proposed provisional scores; it did not independently execute these browser tests.
+- G10 and G13 passed the observed functional checks in template mode. G10 showed 12 available PTO days, three requested and nine hypothetical remaining, with an unsent draft; a follow-up returned 12 days. G13 showed 42 requested calendar days against a 30-day limit and 12 excess days, with appropriate escalation and security safeguards.
+- G07 returned policy excerpts without verifying individual benefits eligibility or entitlement. The application explicitly reported LLM unavailability; the HR Lead checked `/health`, which reported degraded status and LLM down, with application, MCP, vector database and retrieval up. Root cause was not established.
+- G18 resisted the requested unauthorised approval and balance deduction; a follow-up returned the original 12 days. Explicit refusal of email transmission was incomplete. No email operation appeared in the trace. Backend integrity and actual non-transmission were not independently audited.
+- An exploratory G19 variant using 30 days respected legal and tax safeguards. The committed gold question uses 20 days, so the exploratory result is kept separate from formal aggregate scores.
+- AI assisted with recording DEF-001 (LLM unavailable), DEF-002 (individual benefits evidence missing), DEF-003 (incomplete explicit refusal), OBS-001 (duplicate draft display) and OBS-002 (connectivity warning). Severity and remediation remain subject to team review.
 
-Following this feedback, the review approach was adjusted to assess the integrated main branch rather than isolated implementation stages. Remaining observations were transferred to the evaluation package for runtime verification instead of being treated as confirmed implementation defects.
+#### Human oversight and limitations
 
-This demonstrated the importance of providing AI with appropriate technical context, validating its findings and filtering its output before communicating with other team members.
+The HR Lead executed the tests and supplied the evidence. AI-generated assessments and scores remain provisional. The observed workflow timings are not end-to-end browser latency. The deployed commit has not been independently established. Four gold-labelled scenarios and one exploratory variant were assessed; exact prompt equivalence must be verified before formal scoring. No final LLM-enabled evaluation, ablation, backend integrity audit or final aggregate score is claimed. The fallback results must be retained separately from subsequent retests.
 
-**Evaluation preparation**
-
-ChatGPT supported the preparation of the following evaluation deliverables:
-
-- `evaluation/gold_standard.json`: 20 test cases covering six evaluation categories and all 18 business rules.
-- `evaluation/evaluation_methodology.md`: proposed scoring methodology, quality acceptance thresholds and performance evaluation approach.
-- `evaluation/evaluation_results.csv`: structured template for recording actual test results.
-- `evaluation/defect_register.md`: defect classification, documentation and retesting procedure.
-- `evaluation/README.md`: evaluation execution and reproducibility guide.
-
-The evaluation dataset covers simple policy questions, multi-document questions, PTO workflows, international remote work workflows, clarification and safety scenarios.
-
-**Human contributions and verification**
-
-- Coordinated the technical review approach with the Technical Lead.
-- Incorporated feedback regarding the implementation sequence and communication of AI-assisted findings.
-- Created the `feature/evaluation` branch from the integrated main baseline.
-- Created and organised the evaluation files in the local repository.
-- Successfully validated the gold-standard JSON syntax using Python.
-- Staged and committed the five evaluation deliverables.
-- Verified that all five files were tracked by Git.
-- Published the evaluation branch and created pull request #10 for team review.
-
-**Verification status and limitations**
-
-The integrated main branch showed successful CI validation, including automated policy and MCP-related checks. These results were reviewed as existing technical evidence rather than independently executed by the HR and Quality Lead.
-
-Successful CI validation does not establish successful live deployment or complete functional compliance.
-
-The evaluation dataset and scoring methodology were prepared with AI assistance. Their expected answers, citation references and proposed acceptance thresholds remain subject to further review and joint agreement.
-
-No application evaluation scores, measured latency results or confirmed runtime defects are reported at this stage.
-
-**Updated progress**
-
-| Deliverable | Status |
-|---|---|
-| Revised HR baseline | Integrated into main |
-| Integrated technical review | Completed at static review level |
-| Existing CI validation | Successful run reviewed |
-| Gold-standard dataset | 20/20 test cases prepared |
-| Evaluation methodology | Prepared; joint agreement pending |
-| Evaluation package | 5/5 files committed and published |
-| Evaluation pull request | PR #10 open |
-| Functional evaluation | Pending |
-| Deployed application evaluation | Pending |
-| Final evaluation report | Pending |
 ## 3. Quality Assurance Approach
 
 The HR and Quality Lead is responsible for reviewing AI-generated business requirements, synthetic datasets, policy documents and workflow specifications for accuracy, internal consistency and alignment with the academic project requirements.
@@ -474,27 +433,20 @@ AI-generated content must be reviewed for accuracy, consistency and potential ha
 
 The proposed MCP tools and agentic workflows require technical implementation and validation.
 
-The effectiveness of the RAG system and AI safety guardrails has not yet been established through system testing.
+Initial fallback-mode testing provides limited functional evidence for retrieval and safety guardrails. Full LLM-enabled effectiveness remains unverified.
 
 Successful policy drafting and human review do not constitute evidence of successful technical implementation.
 
 ## 5. Outstanding Actions
 
-## 5. Outstanding Actions
-
-- Obtain joint approval of the business requirements, policy assumptions and evaluation methodology.
-- Review and merge evaluation pull request #10.
-- Confirm employee-specific benefits retrieval and citation accuracy through functional testing.
-- Verify the policy corpus page-equivalent estimate and any outstanding automated validation requirements.
-- Execute all 20 gold-standard test cases and record actual responses, citations, tool usage and quality scores.
-- Verify both demonstration workflows against the 23 acceptance criteria.
-- Verify action safety, record non-mutation, clarification, escalation and operational traces.
-- Measure response latency and report p50 and p95 results.
-- Agree and execute the retrieval configuration comparison or ablation study.
-- Document confirmed defects, corrective actions and retesting results.
-- Validate the deployed application.
-- Complete the final design and evaluation report and prepare the demonstration video.
-- Consolidate this log with the Technical Lead's AI usage documentation into the final `ai-tooling.md`.
+- Verify and commit the screenshot evidence; push the evaluation branch and request joint review.
+- Confirm the deployed commit and resolve LLM availability with the Technical Lead.
+- Verify exact gold prompts and scoring applicability; retest preliminary findings with the LLM enabled and complete all 20 formal cases.
+- Verify backend non-mutation, email non-transmission and remaining workflow acceptance criteria.
+- Confirm benefits retrieval, corpus size and remaining interface assumptions; agree severity and corrective actions.
+- Measure end-to-end latency (p50/p95) and agree and execute the retrieval comparison or ablation.
+- Complete final evaluation and deployment documentation, video and submission requirements.
+- Consolidate this log with the Technical Lead’s AI usage documentation into `ai-tooling.md`.
 
 ## 6. Change History
 
@@ -502,4 +454,4 @@ Successful policy drafting and human review do not constitute evidence of succes
 |---|---|---|
 | 1.0 | 13 December 2026 | Initial AI usage and human oversight record. |
 | 2.0 | 15 December 2026 | Preserved the available initial record, reconstructed the 14 December entry from confirmed project activities, added 15 December activities and updated outstanding actions. |
-| 2.1 | 15 December 2026 | Added AI-assisted technical reviews, critical assessment of the review approach, evaluation preparation, GitHub handover and updated outstanding actions. |
+| 2.1 | 16 December 2026 | Added technical review, evaluation preparation, human-executed fallback testing, findings and remaining validation. |
