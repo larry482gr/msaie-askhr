@@ -223,7 +223,11 @@
       var names = { application: "Application", mcp: "HR tools (MCP)", vector_db: "Policy index", retrieval: "Policy search", llm: "Language model" };
       Object.keys(names).forEach(function (k) {
         var c = (h.components || {})[k] || { status: "unknown" };
-        ul.appendChild(el("li", null, names[k] + ": " + String(c.status).replace(/_/g, " ")));
+        var li = el("li", null, names[k] + ": " + String(c.status).replace(/_/g, " "));
+        if (c.detail) {  /* the reason, e.g. why the language model is down, and when it is tried again */
+          li.appendChild(el("span", "health-detail", " – " + c.detail + (c.retry_in_s ? " (trying again in " + c.retry_in_s + " s)" : "")));
+        }
+        ul.appendChild(li);
       });
       $("health-meta").textContent = "Simulation date: " + (h.simulation_date || "unknown") + ". Engine: " + (h.engine || "unknown") + ".";
     }).catch(function () {
