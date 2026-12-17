@@ -33,7 +33,31 @@ CITE = re.compile(r"(POL-\d{3})\s*§\s*(\d{1,2}(?:\.\d{1,2})?)")
 
 
 class LLMError(RuntimeError):
-    """The language model could not be reached or returned an unusable response."""
+    """The language model could not be reached or returned an unusable response.
+
+    `kind` says why, so callers can react: rate_limited, quota_exhausted, auth, model_unavailable, upstream, timeout,
+    network, empty, bad_response, not_configured, paused or other. `retry_after` is the provider's hint in seconds.
+    """
+
+    def __init__(self, message: str = "", kind: str = "other", retry_after: Optional[float] = None):
+        super().__init__(message)
+        self.kind, self.retry_after = kind, retry_after
+
+
+def classify_http_error(status: int, text: str) -> str:
+    """Maps an OpenRouter error response to an LLMError kind. A 429 that mentions a daily limit is a quota, not a blip."""
+    low = (text or "").lower()
+    if status == 429:
+        return "quota_exhausted" if any(w in low for w in ("per-day", "per day", "daily", "free-models-per-day")) else "rate_limited"
+    if status == 402:
+        return "quota_exhausted"
+    if status in (401, 403):
+        return "auth"
+    if status == 404:
+        return "model_unavailable"
+    if status in (408, 500, 502, 503, 504, 529):
+        return "upstream"
+    return "other"
 
 
 class LLMClient(Protocol):
@@ -63,7 +87,22 @@ class OpenRouterClient:
             settings.llm_reasoning_effort,
         )
 
+    # One retry, only for short-lived problems; a daily quota or a bad key is not worth a second call (failed calls count).
+    RETRY_KINDS = ("rate_limited", "upstream")
+    MAX_RETRY_WAIT_S = 8.0
+
     def complete(self, messages: Sequence[Dict[str, str]]) -> str:
+        import time
+
+        try:
+            return self._complete_once(messages)
+        except LLMError as exc:
+            if exc.kind not in self.RETRY_KINDS:
+                raise
+            time.sleep(min(exc.retry_after if exc.retry_after else 2.0, self.MAX_RETRY_WAIT_S))
+            return self._complete_once(messages)
+
+    def _complete_once(self, messages: Sequence[Dict[str, str]]) -> str:
         import requests
 
         body = {"model": self._model, "messages": list(messages), "temperature": 0, "max_tokens": self._max_tokens}
@@ -76,19 +115,26 @@ class OpenRouterClient:
                 json=body,
                 timeout=self._timeout,
             )
+        except requests.Timeout:
+            raise LLMError("request to OpenRouter timed out", kind="timeout") from None
         except requests.RequestException as exc:
-            raise LLMError(f"request to OpenRouter failed ({type(exc).__name__})") from None
+            raise LLMError(f"request to OpenRouter failed ({type(exc).__name__})", kind="network") from None
         if resp.status_code != 200:
-            raise LLMError(f"OpenRouter returned HTTP {resp.status_code}: {resp.text[:200]}")
+            try:
+                retry_after = float(getattr(resp, "headers", {}).get("Retry-After", ""))
+            except (TypeError, ValueError):
+                retry_after = None
+            raise LLMError(f"OpenRouter returned HTTP {resp.status_code}: {resp.text[:200]}",
+                           kind=classify_http_error(resp.status_code, resp.text), retry_after=retry_after)
         try:
             choice = resp.json()["choices"][0]
             content = choice["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
-            raise LLMError("unexpected response shape from OpenRouter") from None
+            raise LLMError("unexpected response shape from OpenRouter", kind="bad_response") from None
         if not isinstance(content, str) or not content.strip():
             reason = choice.get("finish_reason") or choice.get("native_finish_reason") or "unknown"
             hint = " (a reasoning model may have used the whole token budget; raise LLM_MAX_TOKENS)" if reason == "length" else ""
-            raise LLMError(f"empty response from OpenRouter, finish_reason={reason}{hint}")
+            raise LLMError(f"empty response from OpenRouter, finish_reason={reason}{hint}", kind="empty")
         return content.strip()
 
 

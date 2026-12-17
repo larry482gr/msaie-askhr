@@ -81,6 +81,7 @@ class Settings:
     llm_timeout_s: float
     llm_max_tokens: int = 4000
     llm_reasoning_effort: str = ""
+    llm_mode: str = "auto"           # "off" = never call the model (templates only): quota-free, reproducible runs
     openrouter_api_key: str = field(default="", repr=False)  # never printed
 
     @classmethod
@@ -117,12 +118,15 @@ class Settings:
             "llm_timeout_s": env.get("LLM_TIMEOUT_S", "60"),
             "llm_max_tokens": env.get("LLM_MAX_TOKENS", "4000"),
             "llm_reasoning_effort": env.get("LLM_REASONING_EFFORT", ""),
+            "llm_mode": env.get("LLM_MODE", "auto"),
             "openrouter_api_key": env.get("OPENROUTER_API_KEY", ""),
         }
         raw.update({k: v for k, v in overrides.items() if v is not None})
 
         if raw["chunking_strategy"] not in CHUNKING_STRATEGIES:
             raise ConfigError(f"CHUNKING_STRATEGY must be one of {CHUNKING_STRATEGIES}")
+        if str(raw["llm_mode"]).strip().lower() not in ("auto", "off"):
+            raise ConfigError("LLM_MODE must be auto or off")
         if raw["embedder"] not in EMBEDDERS:
             raise ConfigError(f"EMBEDDER must be one of {EMBEDDERS}")
 
@@ -159,5 +163,6 @@ class Settings:
             llm_timeout_s=_float(raw, "llm_timeout_s", 1.0, 600.0),
             llm_max_tokens=_int(raw, "llm_max_tokens", 100, 16000),
             llm_reasoning_effort=_effort(raw.get("llm_reasoning_effort")),
+            llm_mode=str(raw["llm_mode"]).strip().lower(),
             openrouter_api_key=str(raw["openrouter_api_key"]),
         )

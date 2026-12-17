@@ -27,12 +27,30 @@ class ApiError(Exception):
         self.category, self.message = category, message
 
 
-class TrackedLLM:
-    """Wraps the LLM client to remember whether the last call worked, for /health (no call is made by health)."""
+REASONS = {
+    "rate_limited": "The model provider's rate limit was reached; answers use the built-in templates until it clears.",
+    "quota_exhausted": "The model provider's request quota or credit is used up; answers use the built-in templates.",
+    "auth": "The model provider rejected the API key; answers use the built-in templates.",
+    "model_unavailable": "The configured model is not available from the provider; answers use the built-in templates.",
+    "upstream": "The model provider is having problems; answers use the built-in templates.",
+    "timeout": "The model provider did not answer in time; answers use the built-in templates.",
+    "network": "The model provider could not be reached; answers use the built-in templates.",
+}
+# After a failure the model is not called again for this long: answers come back at once from the templates, and calls
+# that cannot succeed (a used-up daily quota, a bad key) do not eat into the provider's allowance. Then the next request tries again.
+COOLDOWN_S = {"quota_exhausted": 600.0, "auth": 600.0, "model_unavailable": 300.0, "rate_limited": 30.0,
+              "upstream": 20.0, "timeout": 20.0, "network": 20.0}
 
-    def __init__(self, inner: Optional[LLMClient]):
-        self._inner = inner
+
+class TrackedLLM:
+    """Wraps the LLM client: remembers how the last call went (for /health, which never calls the model) and pauses
+    calls for a short cooldown after a failure."""
+
+    def __init__(self, inner: Optional[LLMClient], disabled: bool = False, clock=time.monotonic):
+        self._inner, self._disabled, self._clock = inner, disabled, clock
         self.last_ok: Optional[bool] = None
+        self.last_error_kind: Optional[str] = None
+        self._open_until = 0.0
 
     @property
     def configured(self) -> bool:
@@ -40,13 +58,35 @@ class TrackedLLM:
 
     def complete(self, messages):
         if self._inner is None:
-            raise LLMError("LLM is not configured")
+            raise LLMError("LLM is not configured", kind="not_configured")
+        if self._clock() < self._open_until:
+            raise LLMError(f"paused after a {self.last_error_kind} error, retrying in {round(self._open_until - self._clock())} s", kind="paused")
         try:
             out = self._inner.complete(messages)
-        except Exception:
-            self.last_ok = False
+        except Exception as exc:
+            kind = getattr(exc, "kind", "other")
+            self.last_ok, self.last_error_kind = False, kind
+            self._open_until = self._clock() + COOLDOWN_S.get(kind, 0.0)
+            log.warning("LLM call failed: kind=%s %s", kind, str(exc)[:120])
             raise
-        self.last_ok = True
+        self.last_ok, self.last_error_kind, self._open_until = True, None, 0.0
+        return out
+
+    def health(self) -> Dict[str, Any]:
+        """Component status for /health. Reasons are fixed texts: nothing from the provider's reply is passed on."""
+        if self._disabled:
+            return {"status": "disabled", "detail": "The language model is switched off (LLM_MODE=off); answers use the built-in templates."}
+        if self._inner is None:
+            return {"status": "not_configured"}
+        if self.last_ok is None:
+            return {"status": "untested"}
+        if self.last_ok:
+            return {"status": "up"}
+        out: Dict[str, Any] = {"status": "down", "reason": self.last_error_kind or "other",
+                               "detail": REASONS.get(self.last_error_kind or "", "The model returned no usable answer; answers use the built-in templates.")}
+        wait = self._open_until - self._clock()
+        if wait > 0:
+            out["retry_in_s"] = int(wait) + 1
         return out
 
 
@@ -55,7 +95,8 @@ class ChatService:
                  engine: str = "auto", sessions: Optional[SessionStore] = None):
         self.settings = settings
         self.tools = tools
-        self.llm = llm if isinstance(llm, TrackedLLM) else TrackedLLM(llm)
+        off = settings.llm_mode == "off"  # LLM_MODE=off holds here too: a client that is handed in is never used
+        self.llm = llm if isinstance(llm, TrackedLLM) else TrackedLLM(None if off else llm, disabled=off)
         self.sessions = sessions or SessionStore()
         self._graph, self.engine = build_graph(make_nodes(Deps(settings, self.llm if self.llm.configured else None)), engine)
 

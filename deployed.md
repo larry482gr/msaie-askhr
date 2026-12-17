@@ -35,7 +35,15 @@
 
 - **Cold start:** the free tier sleeps when idle; the first request can take about a minute. Open `/health` before a demo.
 - **Index missing or corrupted** (`/health` shows `vector_db: down`): redeploy. The build command rebuilds the index.
-- **LLM down or key invalid:** the app keeps answering from templates; `/health` shows `llm: down`.
+- **LLM down** (`/health` and the status panel show `Language model: down` with a reason): the app keeps answering from the
+  built-in templates, so numbers, citations and compliance results are unaffected; only the wording is not model-written.
+  The reason is one of `rate_limited`, `quota_exhausted`, `auth`, `model_unavailable`, `upstream`, `timeout`, `network`.
+  After a failure the model is paused for a short cooldown (30 s for a rate limit, 10 min for a used-up quota or a bad key), so
+  answers stay fast and no calls are wasted; the next request after the cooldown tries again. The free OpenRouter tier allows
+  about 20 requests per minute and 50 per day (failed calls count; the daily count resets at 00:00 UTC); buying 10 USD of
+  credit once raises the daily limit to 1000.
+- **Reproducible test runs without the model:** set `LLM_MODE=off` in the Render environment and redeploy. The model is never
+  called (status `disabled`, which does not count as degraded). Set it back to `auto` (or delete it) for the demonstration.
 - **Rollback:** redeploy a previous commit from the Render dashboard.
 - **Verify a deployment at any time:** `python scripts/smoke.py <public URL> --wait 240`
 

@@ -206,7 +206,10 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string }
+        status: { type: string, description: "up, down, warming, untested, not_configured or disabled (the language model switched off by LLM_MODE=off)" }
+        reason: { type: string, description: "Why a component is down, e.g. rate_limited, quota_exhausted, auth (language model only)" }
+        detail: { type: string, description: "A fixed, human-readable explanation. Never contains provider output or secrets." }
+        retry_in_s: { type: integer, description: "Seconds until the language model is tried again after a failure" }
     Personas:
       type: object
       required: [personas]
