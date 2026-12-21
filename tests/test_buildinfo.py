@@ -109,3 +109,24 @@ def test_chat_is_retried_on_gateway_errors_only(monkeypatch):
     replies3 = iter([(502, "a")] * 5)
     monkeypatch.setattr(smoke, "call", lambda *a, **k: next(replies3))
     assert smoke.chat_with_retry("http://x", {}, attempts=3)[0] == 502
+
+
+def test_smoke_keeps_waiting_while_the_previous_version_without_build_info_still_answers(health_server, monkeypatch):
+    """The deploy-time failure: the old instance has no `build` object. That must not count as 'cannot be verified'."""
+    srv, url = health_server
+
+    class Old(_Health):
+        n = 0
+
+        def do_GET(self):  # noqa: N802
+            Old.n += 1
+            build = {} if Old.n < 3 else {"build": {"commit": "newnewn"}}
+            body = json.dumps({"status": "ok", "components": {"retrieval": {"status": "up"}}, **build}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv.RequestHandlerClass = Old
+    monkeypatch.setattr(smoke.time, "sleep", lambda s: None)
+    assert smoke.wait_until_ready(url, 30, "newnewn")["build"]["commit"] == "newnewn" and Old.n == 3

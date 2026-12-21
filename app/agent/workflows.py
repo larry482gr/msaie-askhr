@@ -164,6 +164,8 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
 
         if intent in ("unclear", "out_of_scope") and sess.last_intent in ("pto_balance", "pto_request") and rules.is_followup(msg):
             intent = sess.last_intent if (days_pto or has_period) else "pto_balance"
+        if intent == "benefits_question" and intent != sess.pending_intent and not rules.is_personal(msg):
+            intent = "policy_question"  # "What is the allowance for an eligible full-time employee?" is about the policy, not about this user (G05)
         slots: Dict[str, Any] = dict(sess.pending_slots) if intent == sess.pending_intent else {}
         for k in ("start_date", "end_date", "destination_country", "policy_category"):
             if k in llm_u:

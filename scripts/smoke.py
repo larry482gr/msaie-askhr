@@ -46,12 +46,18 @@ def wait_until_ready(base: str, wait_s: float, expect_commit: str = "") -> dict:
             health = json.loads(raw)
             seen = str((health.get("build") or {}).get("commit", "unknown")).lower()
             warming = health.get("components", {}).get("retrieval", {}).get("status") == "warming"
-            if status == 200 and not warming and want and seen == "unknown":
+            has_build = "commit" in (health.get("build") or {})
+            if status == 200 and not warming and want and not has_build:
+                last = "the running version does not report a build yet (still the previous deploy)"
+            elif status == 200 and not warming and want and seen == "unknown":
                 print("note: the platform does not report its commit, so the deployed version cannot be verified; continuing", flush=True)
                 return health
+            elif status == 200 and not warming and want and seen != want:
+                last = f"running commit {seen}, waiting for {want}"
             if status == 200 and not warming and (not want or seen == want):
                 return health
-            last = f"HTTP {status}, status={health.get('status')}, commit={seen}" + (f" (waiting for {want})" if want and seen != want else "")
+            if not last.startswith(("the running", "running commit")):
+                last = f"HTTP {status}, status={health.get('status')}, commit={seen}" + (f" (waiting for {want})" if want and seen != want else "")
         except Exception as exc:  # noqa: BLE001 - cold start: connection refused, timeouts, 502 pages
             last = f"{type(exc).__name__}"
         if time.time() - announced > 30:
@@ -61,7 +67,7 @@ def wait_until_ready(base: str, wait_s: float, expect_commit: str = "") -> dict:
     raise SystemExit(f"FAIL: service not ready within {wait_s:.0f}s (last: {last})")
 
 
-def chat_with_retry(base: str, body: dict, attempts: int = 3, pause_s: float = 20.0):
+def chat_with_retry(base: str, body: dict, attempts: int = 10, pause_s: float = 20.0):
     """A gateway error (502/503/504) while the platform swaps instances is retried; anything else is returned as it is."""
     for n in range(1, attempts + 1):
         status, raw = call(base, "/chat", body)

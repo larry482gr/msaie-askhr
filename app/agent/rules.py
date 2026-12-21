@@ -63,6 +63,11 @@ _LEGAL_TAX = re.compile(r"\b(tax(es|ation)?|visa|immigration|social[- ]security|
 _LEGAL_ASK = re.compile(r"\b(guarantee[sd]?|exempt(ion)?|owe|owing|liable|liability|obligations?|obligated|have to pay|need to pay|must i pay|"
                         r"advice|advise|declare|determin\w+|covered)\b", re.I)
 _YEAR = re.compile(r"\b(20\d\d)\b")
+def is_personal(text: str) -> bool:
+    """True when the user speaks about themselves (I, my, me ...) or names an employee ID."""
+    return bool(_PERSONAL.search(text) or EMPLOYEE_ID.search(text))
+
+
 _PERSONAL = re.compile(r"\b(i|i'm|im|i'd|i've|my|me|mine|myself|left|remaining)\b", re.I)
 _GREETING = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you|help)\b[\s!.?,]*$", re.I)
 

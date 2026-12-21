@@ -38,6 +38,12 @@ services:
         value: low
       - key: LLM_MAX_TOKENS
         value: "4000"
+      # Free models can take a minute or more per call. One call may use 30 s and one chat request 45 s of model time in
+      # total; after that the built-in templates finish the answer (a slow reply is better than a gateway timeout).
+      - key: LLM_TIMEOUT_S
+        value: "30"
+      - key: LLM_BUDGET_S
+        value: "45"
       # Secrets and the model name are set in the Render dashboard, never in this file:
       - key: OPENROUTER_API_KEY
         sync: false
