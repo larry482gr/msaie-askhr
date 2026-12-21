@@ -128,7 +128,7 @@ components:
             `refused`: out of scope, not covered by the policies, or a request for legal or tax advice.
         intent:
           type: string
-          enum: [pto_request, pto_balance, international_remote_work, policy_question, legal_or_tax_advice, out_of_scope, unclear]
+          enum: [pto_request, pto_balance, international_remote_work, benefits_question, policy_question, legal_or_tax_advice, out_of_scope, unclear]
         answer: { type: string }
         citations:
           type: array

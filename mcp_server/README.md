@@ -5,7 +5,7 @@ All tools are read-only, return the envelope `{ok, data | error, meta}` and neve
 | Tool | Purpose |
 |---|---|
 | `search_policy_documents` | RAG search over the policies (wraps `rag.Retriever`) |
-| `lookup_employee_profile` | the `employees.json` record |
+| `lookup_employee_profile` | the `employees.json` record plus the `benefits.json` record for the year (`benefits`: eligibility and annual wellness allowance, or `null`); spending is not recorded, so no remaining balance exists |
 | `check_pto_balance` | the `pto_balances.json` record for a year |
 | `check_policy_compliance` | deterministic assessment against BR-001..010, BR-014, BR-018 |
 | `draft_hr_email` | template-based draft, never sent |

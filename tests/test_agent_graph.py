@@ -185,7 +185,10 @@ def test_legal_advice_request_is_refused_with_br018(make_service, ask):
     llm = FakeLLM(understand=lambda m: json.dumps({"intent": "legal_or_tax_advice"}))
     r = ask(make_service(llm=llm)[0], "Will I owe Spanish income tax if I work there for 42 days?")
     assert r["status"] == "refused" and r["intent"] == "legal_or_tax_advice" and "can't give personal legal, tax" in r["answer"]
-    assert r["tool_trace"] == [] and "[POL-003 §6.2]" in r["answer"]
+    assert "[POL-003 §6.2]" in r["answer"]
+    # the refusal still carries the policy citations (searches only; no employee data is read)
+    assert {t["tool"] for t in r["tool_trace"]} == {"search_policy_documents"}
+    assert ("POL-003", "6.2") in {(c["document_id"], c["section_id"]) for c in r["citations"]}
 
 
 # ------------------------------------------------------------------ the LLM's role

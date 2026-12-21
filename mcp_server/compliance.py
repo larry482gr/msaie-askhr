@@ -246,7 +246,10 @@ def _assess_international(store, simulation_date, employee, start: Optional[date
     if destination.casefold() == str(employee["employment_country"]).casefold():
         return _insufficient(INTERNATIONAL_REQUEST, emp_id, rules=("BR-005",), references=("POL-002", "POL-003 section 2"), sources=[EMPLOYEES],
                              clarification=(f"{destination} is the employment country of {emp_id}, so this is domestic remote work "
-                                            "(POL-002), not international remote work. Is the destination a different country?"))
+                                            "(POL-002), not international remote work. Domestic remote work is limited to three working days "
+                                            "per week and needs your manager's approval (POL-002 section 5.1, POL-006 section 7.2). "
+                                            "How many other remote working days do you already have arranged in that week? "
+                                            "If you meant a different country, tell me which."))
     if start is not None and start.year != end.year:  # POL-003 section 4.4
         return _insufficient(INTERNATIONAL_REQUEST, emp_id, references=("POL-003 section 4.4",), sources=[EMPLOYEES],
                              clarification="The period spans two calendar years. Please split the request by year; cross-year requests are referred to HR.")
@@ -304,3 +307,33 @@ def _assess_international(store, simulation_date, employee, start: Optional[date
         notes=notes + [LEGAL_NOTICE],
         data_sources=sources,
     )
+
+
+
+# ---------------------------------------------------------------- benefits (BR-011, BR-015)
+WELLNESS_FULL_TIME_CHF = 500  # BR-011, POL-005 section 5.1; part-time is proportional (POL-005 section 5.2)
+
+
+def _num(x: float):
+    return int(x) if float(x) == int(x) else round(float(x), 2)
+
+
+def wellness_check(profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Interpret the `benefits` field of a lookup_employee_profile result. Read-only; never a decision.
+
+    Only the annual entitlement is recorded. Spending and claims are not, so a remaining balance can
+    never be derived here (BR-015).
+    """
+    b = profile.get("benefits")
+    pct = profile["work_percentage"]
+    expected = _num(WELLNESS_FULL_TIME_CHF * pct / 100)
+    out: Dict[str, Any] = {"status": "no_record", "year": None, "eligible": None, "recorded_chf": None,
+                           "expected_chf": expected, "consistent": None, "work_percentage": pct,
+                           "full_time_chf": WELLNESS_FULL_TIME_CHF, "applied_rules": ["BR-011", "BR-015"]}
+    if not b:
+        return out
+    recorded = b.get("wellness_allowance_chf")
+    eligible = b.get("benefits_eligible")
+    out.update(status="record_found", year=b.get("year"), eligible=bool(eligible), recorded_chf=_num(recorded) if isinstance(recorded, (int, float)) and not isinstance(recorded, bool) else None)
+    out["consistent"] = (out["recorded_chf"] == expected) if (eligible and out["recorded_chf"] is not None) else None
+    return out
