@@ -95,18 +95,23 @@ class OpenRouterClient:
     RETRY_KINDS = ("rate_limited", "upstream")
     MAX_RETRY_WAIT_S = 8.0
 
-    def complete(self, messages: Sequence[Dict[str, str]]) -> str:
+    supports_timeout = True
+
+    def complete(self, messages: Sequence[Dict[str, str]], timeout_s: Optional[float] = None) -> str:
         import time
 
         try:
-            return self._complete_once(messages)
+            return self._complete_once(messages, timeout_s)
         except LLMError as exc:
             if exc.kind not in self.RETRY_KINDS:
                 raise
-            time.sleep(min(exc.retry_after if exc.retry_after else 2.0, self.MAX_RETRY_WAIT_S))
-            return self._complete_once(messages)
+            wait = min(exc.retry_after if exc.retry_after else 2.0, self.MAX_RETRY_WAIT_S)
+            if timeout_s is not None and timeout_s <= wait + 1:
+                raise  # not enough of the request's time budget left for a second try
+            time.sleep(wait)
+            return self._complete_once(messages, None if timeout_s is None else timeout_s - wait)
 
-    def _complete_once(self, messages: Sequence[Dict[str, str]]) -> str:
+    def _complete_once(self, messages: Sequence[Dict[str, str]], timeout_s: Optional[float] = None) -> str:
         import requests
 
         body = {"model": self._model, "messages": list(messages), "temperature": 0, "max_tokens": self._max_tokens}
@@ -117,7 +122,7 @@ class OpenRouterClient:
                 self._url,
                 headers={"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"},
                 json=body,
-                timeout=self._timeout,
+                timeout=self._timeout if timeout_s is None else max(min(self._timeout, timeout_s), 1.0),
             )
         except requests.Timeout:
             raise LLMError("request to OpenRouter timed out", kind="timeout") from None

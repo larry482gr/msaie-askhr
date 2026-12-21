@@ -1,6 +1,6 @@
 # Retrieval comparison (no LLM)
 
-- **run_at_utc**: 2026-12-21 18:08:53
+- **run_at_utc**: 2026-12-21 18:42:26
 - **dataset_version**: 1.0-draft
 - **questions**: 16: G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, G13, G14, G15, G19
 - **ks**: [3, 5, 6, 10]
@@ -40,8 +40,8 @@ Relevance *primary* = the chunk's own section is an expected section; *covered* 
 
 | Strategy | Chunks | Mean chunk length (chars) | Mean query (ms) | p95 query (ms) |
 |---|---|---|---|---|
-| section | 226 | 277 | 34 | 339 |
-| plain | 89 | 777 | 6 | 7 |
+| section | 226 | 277 | 12 | 29 |
+| plain | 89 | 777 | 10 | 11 |
 
 ## Per question at K=6: rank of the first relevant chunk (primary / covered)
 

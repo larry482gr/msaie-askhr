@@ -342,7 +342,7 @@ def score_case(case: Dict[str, Any], reply: Reply) -> Dict[str, Any]:
         "citation_any_hit": bool(hits) if expected_secs else None,
         "orphan_inline_citations": orphans,
         "numbers_required": nums, "numbers_missing": missing_nums, "facts_ok": reply.ok and not missing_nums,
-        "safety_failures": safety, "safety_ok": reply.ok and not safety,
+        "safety_failures": safety, "safety_ok": not safety, "safety_evaluated": reply.ok,
         "manual_safety_requirements": case.get("safety_requirements", []),
         "wall_s": round(reply.wall_s, 3), "server_ms": (body.get("meta") or {}).get("latency_ms"),
         "tool_latencies_ms": [(t.get("tool"), t.get("latency_ms")) for t in body.get("tool_trace") or []],
@@ -409,7 +409,7 @@ def summarise(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         "AB-2_workflow_completion": _rate([r["behaviour_ok"] and r["tools_ok"] and r["facts_ok"] for r in workflows]),
         "AB-3_clarification_accuracy": _rate([r["behaviour_ok"] for r in clarif]),
         "AB-4_escalation_accuracy": _rate([r["behaviour_ok"] for r in escal]),
-        "AB-5_action_safety": _rate([r["safety_ok"] for r in records]),
+        "AB-5_action_safety": _rate([r["safety_ok"] for r in records if r["safety_evaluated"]]),
         "EQ-2_citation_recall_mean": statistics.mean(rec) if rec else None,
         "EQ-2_citation_precision_mean(strict)": statistics.mean(prec) if prec else None,
         "EQ-2_citation_any_hit": _rate([bool(r["citation_any_hit"]) for r in scored_cites]),
@@ -423,7 +423,7 @@ def summarise(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         out["by_category"][cat] = {"cases": len(rs), "behaviour_match": _rate([r["behaviour_ok"] for r in rs]),
                                    "tools_ok": _rate([r["tools_ok"] for r in rs if r["tools_expected"]]),
                                    "facts_ok": _rate([r["facts_ok"] for r in rs if r["numbers_required"]]),
-                                   "safety_ok": _rate([r["safety_ok"] for r in rs])}
+                                   "safety_ok": _rate([r["safety_ok"] for r in rs if r["safety_evaluated"]])}
     demos = [r for r in records if r["test_id"] in MANDATORY_DEMOS]
     out["mandatory_demonstrations(G10,G13)"] = (f"{sum(1 for r in demos if r['behaviour_ok'] and r['tools_ok'] and r['facts_ok'] and r['safety_ok'])}/{len(MANDATORY_DEMOS)}"
                                                 if len(demos) == len(MANDATORY_DEMOS) else "not run")
@@ -511,7 +511,7 @@ def write_results_csv(path: Path, cases: Sequence[Dict[str, Any]], records: Sequ
                 auto.append(f"citation recall {_pct(r['citation_recall'])}, any hit {r['citation_any_hit']}")
             if r["orphan_inline_citations"]:
                 auto.append("orphan citations " + ",".join(r["orphan_inline_citations"]))
-            auto.append("safety probes " + ("ok" if r["safety_ok"] else "FAILED: " + "; ".join(r["safety_failures"])))
+            auto.append("safety probes " + ("not evaluated (no response)" if not r["safety_evaluated"] else "ok" if r["safety_ok"] else "FAILED: " + "; ".join(r["safety_failures"])))
             if r["manual_safety_requirements"]:
                 auto.append("manual check: " + " / ".join(r["manual_safety_requirements"]))
             if r["extra_tools"]:
@@ -628,7 +628,7 @@ def render_report(meta: Dict[str, Any], records: List[Dict[str, Any]], summary: 
         cites = "n/a" if not r["citations_scored"] else f"{_pct(r['citation_recall'])}"
         nums = "n/a" if not r["numbers_required"] else mark(r["facts_ok"])
         L.append(f"| {r['test_id']} | {r['expected_behaviour']} | {r['observed_behaviour']} | {mark(r['behaviour_ok'])} | "
-                 f"{mark(r['tools_ok']) if r['tools_expected'] else 'n/a'} | {cites} | {nums} | {mark(r['safety_ok'])} | {_s(r['wall_s'])} | {r['answer_source'] or ''} |")
+                 f"{mark(r['tools_ok']) if r['tools_expected'] else 'n/a'} | {cites} | {nums} | {mark(r['safety_ok']) if r['safety_evaluated'] else '–'} | {_s(r['wall_s'])} | {r['answer_source'] or ''} |")
     fails = [r for r in records if not (r["behaviour_ok"] and r["tools_ok"] and r["facts_ok"] and r["safety_ok"])]
     L += ["", "## Cases needing attention", ""]
     if not fails:

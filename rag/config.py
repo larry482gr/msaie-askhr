@@ -79,6 +79,7 @@ class Settings:
     openrouter_base_url: str
     openrouter_model: str
     llm_timeout_s: float
+    llm_budget_s: float = 45.0
     llm_max_tokens: int = 4000
     llm_reasoning_effort: str = ""
     llm_mode: str = "auto"           # "off" = never call the model (templates only): quota-free, reproducible runs
@@ -116,6 +117,7 @@ class Settings:
             "openrouter_base_url": env.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
             "openrouter_model": env.get("OPENROUTER_MODEL", ""),
             "llm_timeout_s": env.get("LLM_TIMEOUT_S", "60"),
+            "llm_budget_s": env.get("LLM_BUDGET_S", "45"),
             "llm_max_tokens": env.get("LLM_MAX_TOKENS", "4000"),
             "llm_reasoning_effort": env.get("LLM_REASONING_EFFORT", ""),
             "llm_mode": env.get("LLM_MODE", "auto"),
@@ -161,6 +163,7 @@ class Settings:
             openrouter_base_url=str(raw["openrouter_base_url"]).rstrip("/"),
             openrouter_model=str(raw["openrouter_model"]),
             llm_timeout_s=_float(raw, "llm_timeout_s", 1.0, 600.0),
+            llm_budget_s=_float(raw, "llm_budget_s", 1.0, 600.0),
             llm_max_tokens=_int(raw, "llm_max_tokens", 100, 16000),
             llm_reasoning_effort=_effort(raw.get("llm_reasoning_effort")),
             llm_mode=str(raw["llm_mode"]).strip().lower(),
