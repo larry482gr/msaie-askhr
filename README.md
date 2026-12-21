@@ -61,6 +61,26 @@ pytest -m integration -s                            # real MiniLM, Chroma and Op
 python scripts/smoke.py http://127.0.0.1:5000       # health, personas, validation, workflow 2 end to end
 ```
 
+## Evaluation (SRS section 15)
+
+The gold standard lives in `evaluation/gold_standard.json` (partner-owned). The scripts only read it.
+
+```bash
+# the deployed application: behaviour, tools, citations, required figures, safety probes, latency p50/p95, 5 concurrent users
+python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-on
+
+# correctness without the model (deterministic, no provider quota): LLM_MODE=off in Render, then set it back to auto
+python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-off
+
+# retrieval ablation, no LLM: section-aware vs plain chunking, K = 3, 5, 6, 10
+python scripts/compare_retrieval.py --build
+```
+
+Each run writes `evaluation/results/<time>_<label>/` with `results.json`, `report.md` and `manual_review.csv`. Answer
+correctness, completeness and groundedness are judged by a person (fill `correct`, `complete`, `grounded` with Y or N), then
+`python scripts/run_eval.py --summarise <dir>` adds them to the report. `pytest tests/test_evaluation.py` runs the same
+scoring against the gold file with a fake retriever, so the deterministic part of every case is also a regression test.
+
 ## API
 
 `POST /chat`, `GET /health`, `GET /personas`, `GET /openapi.yaml` (contract: `app/openapi.yaml`). `/health` reports

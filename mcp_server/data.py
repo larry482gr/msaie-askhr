@@ -2,17 +2,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .envelope import EMPLOYEE_NOT_FOUND, INVALID_ARGUMENT, ToolError
 
+log = logging.getLogger("askhr.mcp")
+
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,20}$")
 
 EMPLOYEES = "employees.json"
 PTO = "pto_balances.json"
 INTERNATIONAL = "international_remote_work.json"
+BENEFITS = "benefits.json"  # optional: without it benefits are reported as "no record", never guessed
 
 
 class DataError(RuntimeError):
@@ -31,12 +35,16 @@ class DataStore:
         self._employees = self._index(EMPLOYEES, "employee_id")
         self._pto = self._index(PTO, "employee_id", "year")
         self._international = self._index(INTERNATIONAL, "employee_id", "year")
+        self._benefits = self._index(BENEFITS, "employee_id", "year", required=False)
 
-    def _index(self, filename: str, *keys: str) -> Dict[Any, Dict[str, Any]]:
+    def _index(self, filename: str, *keys: str, required: bool = True) -> Dict[Any, Dict[str, Any]]:
         path = self.directory / filename
         try:
             rows = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
+            if not required:
+                log.warning("%s not found in %s; benefit records will be reported as unavailable", filename, self.directory)
+                return {}
             raise DataError(f"{filename} not found in {self.directory}") from None
         except json.JSONDecodeError as exc:
             raise DataError(f"{filename} is not valid JSON: {exc}") from None
@@ -66,6 +74,10 @@ class DataStore:
 
     def international(self, employee_id: str, year: int) -> Optional[Dict[str, Any]]:
         row = self._international.get((employee_id, year))
+        return dict(row) if row else None
+
+    def benefits(self, employee_id: str, year: int) -> Optional[Dict[str, Any]]:
+        row = self._benefits.get((employee_id, year))
         return dict(row) if row else None
 
     def employees(self) -> List[Dict[str, Any]]:

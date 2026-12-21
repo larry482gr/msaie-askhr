@@ -41,9 +41,11 @@ def build_server(service: ToolService):
         return await asyncio.to_thread(service.search_policy_documents, query, top_k, document_id, category)
 
     @server.tool()
-    async def lookup_employee_profile(employee_id: str) -> Dict[str, Any]:
-        """Return the synthetic employee profile (name, department, employment country, percentage, manager)."""
-        return await asyncio.to_thread(service.lookup_employee_profile, employee_id)
+    async def lookup_employee_profile(employee_id: str, year: Optional[int] = None) -> Dict[str, Any]:
+        """Return the synthetic employee profile (name, department, employment country, percentage, manager) and
+        the benefits record for the year (eligibility and annual wellness allowance in CHF; null if there is none).
+        Year defaults to the simulation year. Benefit spending and remaining allowances are not recorded."""
+        return await asyncio.to_thread(service.lookup_employee_profile, employee_id, year)
 
     @server.tool()
     async def check_pto_balance(employee_id: str, year: Optional[int] = None) -> Dict[str, Any]:

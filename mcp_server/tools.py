@@ -96,8 +96,24 @@ class ToolService:
             return self._retriever
 
     # ------------------------------------------------------------------ 2
-    def lookup_employee_profile(self, employee_id: Any):
-        return run_tool(PROFILE, lambda: self.store.employee(normalise_employee_id(employee_id)))
+    def lookup_employee_profile(self, employee_id: Any, year: Any = None):
+        """The employees.json record plus the benefits record for `year` (default: the simulation year).
+
+        `benefits` is None when no record exists for that year; callers must say so instead of guessing
+        (BR-015). Remaining allowances are not recorded anywhere, so none is returned.
+        """
+        def work():
+            emp = normalise_employee_id(employee_id)
+            record = self.store.employee(emp)
+            y = _year(year, self.simulation_date.year)
+            benefits = self.store.benefits(emp, y)
+            record["benefits"] = (
+                {"year": y, "benefits_eligible": benefits.get("benefits_eligible"),
+                 "wellness_allowance_chf": benefits.get("wellness_allowance_chf")}
+                if benefits else None)
+            return record
+
+        return run_tool(PROFILE, work)
 
     # ------------------------------------------------------------------ 3
     def check_pto_balance(self, employee_id: Any, year: Any = None):
