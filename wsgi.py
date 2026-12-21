@@ -46,8 +46,10 @@ def starting_response(environ, start_response, failed: bool):
                 "vector_db": {"status": "down" if failed else "warming"},
                 "retrieval": {"status": "down" if failed else "warming"},
                 "llm": {"status": "untested"}}
+        from app.buildinfo import build_info
+
         body, code = {"status": "down" if failed else "degraded", "components": comp, "engine": "starting",
-                      "simulation_date": _simulation_date()}, (503 if failed else 200)
+                      "simulation_date": _simulation_date(), "build": build_info()}, (503 if failed else 200)
     else:
         message = ("The service could not start. Please try again later." if failed
                    else "The service is starting. Please try again in a minute.")

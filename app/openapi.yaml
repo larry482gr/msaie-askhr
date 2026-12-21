@@ -241,3 +241,20 @@ components:
             llm: { $ref: '#/components/schemas/ComponentStatus' }
         engine: { type: string }
         simulation_date: { type: string, format: date }
+        build:
+          type: object
+          description: What is running, for evidence and deploy verification. Never contains secrets.
+          properties:
+            commit: { type: string, description: 'Seven-character commit id from the platform, or "unknown".' }
+            model: { type: [string, 'null'], description: The configured language model id. }
+            llm_mode: { type: string, enum: [auto, "off"] }
+            retrieval:
+              type: object
+              properties:
+                chunking: { type: string, enum: [section, plain] }
+                chunk_size: { type: integer }
+                chunk_overlap: { type: integer }
+                top_k: { type: integer }
+                min_score: { type: number }
+                embedder: { type: string }
+                embedding_model: { type: string }

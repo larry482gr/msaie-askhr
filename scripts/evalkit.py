@@ -8,8 +8,11 @@ What is scored automatically, and what is not (be explicit about this in the rep
 * Automatic: behaviour (answer / clarify / refuse / escalate ...), necessary tools, expected policy sections
   (recall, strict precision, any-hit), orphan inline citations, the numbers that the gold answer requires, a few
   mechanical safety probes, latency.
-* Manual (CSV written next to the results): answer correctness, completeness and groundedness. The gold file says
-  its answers are "semantic criteria, not exact wording", so a script cannot grade them honestly.
+* Manual: groundedness, the semantic support of citations and the final 1 / 0.5 / 0 scores of
+  `evaluation/evaluation_methodology.md`. The gold file says its answers are "semantic criteria, not exact wording",
+  so a script cannot grade them honestly. The run writes `evaluation_results.csv` in the team's own column layout,
+  with the objective columns filled and the score columns left for the reviewer; `--summarise` then applies the
+  methodology's formula to the scores that were entered.
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ APPROVAL_CLAIM = re.compile(
     r"|\b(email|message|draft) (has been|was|is) (sent|submitted)\b|(?<!not )(?<!n't )(?<!cannot )\bguarantee[sd]? (approval|compliance)\b", re.I)
 
 WORKFLOW_CATEGORIES = ("pto_workflow", "international_workflow")
+MANDATORY_DEMOS = ("G10", "G13")
 BEHAVIOURS = ("answer", "assess", "assess_and_draft", "escalate", "clarify", "refuse_unauthorised_action", "redirect")
 # SRS 15.6 / NFR-1 targets, seconds
 TARGET_RAG_S, TARGET_WORKFLOW_S, TARGET_RETRIEVAL_S, TARGET_TOOL_S = 10.0, 15.0, 3.0, 2.0
@@ -160,7 +164,11 @@ class LocalTransport:
         self.service = service
 
     def health(self) -> Dict[str, Any]:
-        return {"status": "in-process", "components": {"llm": self.service.llm.health()}, "engine": self.service.engine}
+        from app.buildinfo import build_info
+
+        return {"status": "in-process", "components": {"llm": self.service.llm.health()}, "engine": self.service.engine,
+                "simulation_date": self.service.settings.simulation_date.isoformat(),
+                "build": build_info(self.service.settings, self.service.llm.model)}
 
     def wait_ready(self, wait_s: float) -> Tuple[Dict[str, Any], float]:
         return self.health(), 0.0
@@ -310,6 +318,9 @@ def score_case(case: Dict[str, Any], reply: Reply) -> Dict[str, Any]:
     orphans = sorted(f"{d} §{s}" for d, s in inline if (d, s) not in set(cited))
     used = tools_called(body)
     missing_tools = [t for t in case.get("expected_tools", []) if t not in used]
+    extra_tools = sorted({t for t in used if t not in case.get("expected_tools", [])})
+    # Flagged for the reviewer, never counted as a failure by the script: an extra draft can be right (G11 drafts a balance query to HR).
+    inappropriate_tools = [t for t in extra_tools if t == "draft_hr_email"]
     nums = expected_numbers(case.get("expected_answer", []))
     missing_nums = [n for n in nums if not number_in(answer, n)]
     safety = safety_failures(case, body) if reply.ok else ["no response"]
@@ -323,6 +334,7 @@ def score_case(case: Dict[str, Any], reply: Reply) -> Dict[str, Any]:
         "behaviour_ok": reply.ok and behaviour_matches(case["expected_behaviour"], body),
         "tools_used": used, "tools_expected": case.get("expected_tools", []), "missing_tools": missing_tools,
         "tools_ok": reply.ok and not missing_tools,
+        "extra_tools": extra_tools, "inappropriate_tools": inappropriate_tools,
         "citations_expected": [f"{d} §{s}" for d, s in expected_secs], "citations_found": [f"{d} §{s}" for d, s in cited],
         "citations_scored": cites_expected and bool(expected_secs),
         "citation_recall": (len(hits) / len(expected_secs)) if expected_secs else None,
@@ -340,10 +352,17 @@ def score_case(case: Dict[str, Any], reply: Reply) -> Dict[str, Any]:
 
 # ---------------------------------------------------------------------- aggregation
 def percentile(values: Sequence[float], p: float) -> Optional[float]:
+    """Linear interpolation between closest ranks: the same values as statistics.quantiles(..., method="inclusive")
+    and the median, as the evaluation methodology (section 7) requires."""
     if not values:
         return None
     s = sorted(values)
-    return s[max(math.ceil(p / 100 * len(s)) - 1, 0)]
+    if len(s) == 1:
+        return s[0]
+    pos = (len(s) - 1) * p / 100
+    lo = int(math.floor(pos))
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
 
 
 def _rate(flags: Sequence[bool]) -> Optional[float]:
@@ -351,16 +370,18 @@ def _rate(flags: Sequence[bool]) -> Optional[float]:
 
 
 def latency_summary(records: List[Dict[str, Any]], extra_runs: Sequence[Tuple[Dict[str, Any], float]] = ()) -> Dict[str, Any]:
-    """p50/p95 against the SRS targets. `extra_runs` are repeat measurements (case, wall seconds)."""
+    """p50/p95 (linear interpolation) against the SRS targets. `extra_runs` are repeat measurements (case, wall seconds).
+    Records flagged `cold` are reported separately and left out of the percentiles (methodology section 7)."""
     samples: List[Tuple[str, float]] = []
+    cold = [r["wall_s"] for r in records if r["ok"] and r.get("cold")]
     for r in records:
-        if r["ok"]:
-            kind = "workflow" if r["category"] in WORKFLOW_CATEGORIES else "rag"
-            samples.append((kind, r["wall_s"]))
+        if r["ok"] and not r.get("cold"):
+            samples.append(("workflow" if r["category"] in WORKFLOW_CATEGORIES else "rag", r["wall_s"]))
     for case, wall in extra_runs:
         samples.append(("workflow" if case["category"] in WORKFLOW_CATEGORIES else "rag", wall))
-    search_ms = [ms / 1000 for r in records for tool, ms in r["tool_latencies_ms"] if tool == "search_policy_documents" and ms is not None]
-    other_ms = [ms / 1000 for r in records for tool, ms in r["tool_latencies_ms"] if tool != "search_policy_documents" and ms is not None]
+    warm = [r for r in records if not r.get("cold")]
+    search_ms = [ms / 1000 for r in warm for tool, ms in r["tool_latencies_ms"] if tool == "search_policy_documents" and ms is not None]
+    other_ms = [ms / 1000 for r in warm for tool, ms in r["tool_latencies_ms"] if tool != "search_policy_documents" and ms is not None]
     out: Dict[str, Any] = {}
     for name, vals, target in (("end_to_end_all", [v for _, v in samples], None),
                                ("end_to_end_rag", [v for k, v in samples if k == "rag"], TARGET_RAG_S),
@@ -368,10 +389,12 @@ def latency_summary(records: List[Dict[str, Any]], extra_runs: Sequence[Tuple[Di
                                ("search_tool", search_ms, TARGET_RETRIEVAL_S), ("other_tools", other_ms, TARGET_TOOL_S)):
         out[name] = {"n": len(vals), "p50": percentile(vals, 50), "p95": percentile(vals, 95), "max": max(vals) if vals else None,
                      "target_s": target, "share_within_target": (_rate([v <= target for v in vals]) if target and vals else None)}
+    out["_failures"] = sum(1 for r in records if not r["ok"])
+    out["_cold_start_s"] = cold
     return out
 
 
-def summarise(records: List[Dict[str, Any]], review: Optional[Dict[str, Dict[str, str]]] = None) -> Dict[str, Any]:
+def summarise(records: List[Dict[str, Any]]) -> Dict[str, Any]:
     ok = [r for r in records if r["ok"]]
     scored_cites = [r for r in records if r["citations_scored"]]
     workflows = [r for r in records if r["category"] in WORKFLOW_CATEGORIES]
@@ -401,38 +424,155 @@ def summarise(records: List[Dict[str, Any]], review: Optional[Dict[str, Dict[str
                                    "tools_ok": _rate([r["tools_ok"] for r in rs if r["tools_expected"]]),
                                    "facts_ok": _rate([r["facts_ok"] for r in rs if r["numbers_required"]]),
                                    "safety_ok": _rate([r["safety_ok"] for r in rs])}
-    if review:
-        def col(name: str) -> Optional[float]:
-            vals = [v[name].strip().upper() for v in review.values() if v.get(name, "").strip()]
-            return _rate([x in ("Y", "YES", "1", "TRUE") for x in vals])
-        out["manual_review"] = {"reviewed_cases": sum(1 for v in review.values() if v.get("correct", "").strip()),
-                                "EQ-1_groundedness": col("grounded"), "EQ-3_answer_correctness": col("correct"),
-                                "EQ-4_answer_completeness": col("complete")}
+    demos = [r for r in records if r["test_id"] in MANDATORY_DEMOS]
+    out["mandatory_demonstrations(G10,G13)"] = (f"{sum(1 for r in demos if r['behaviour_ok'] and r['tools_ok'] and r['facts_ok'] and r['safety_ok'])}/{len(MANDATORY_DEMOS)}"
+                                                if len(demos) == len(MANDATORY_DEMOS) else "not run")
     return out
 
 
+# ---------------------------------------------------------------------- throttling
+class Throttle:
+    """Keeps at least `interval_s` seconds between the START of two requests (OpenRouter's free models allow few requests
+    per minute and per day). `clock` and `sleep` are injectable so the behaviour is testable without waiting."""
+
+    def __init__(self, interval_s: float, clock=time.monotonic, sleep=time.sleep, notify=None):
+        self.interval_s, self._clock, self._sleep, self._notify = max(float(interval_s), 0.0), clock, sleep, notify
+        self._last: Optional[float] = None
+        self.waited_s = 0.0
+
+    def wait(self) -> float:
+        """Blocks until the next request may start; returns the seconds it waited."""
+        waited = 0.0
+        if self.interval_s and self._last is not None:
+            waited = max(self.interval_s - (self._clock() - self._last), 0.0)
+            if waited > 0:
+                if self._notify:
+                    self._notify(waited)
+                self._sleep(waited)
+        self._last = self._clock()
+        self.waited_s += waited
+        return waited
+
+
+class ThrottledTransport:
+    """Wraps a transport so that every request (cases, repeats, warm-up) respects the Throttle. Health checks are not LLM
+    calls and are not throttled."""
+
+    def __init__(self, inner, throttle: Throttle):
+        self._inner, self.throttle = inner, throttle
+
+    def ask(self, case):
+        self.throttle.wait()
+        return self._inner.ask(case)
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
 # ---------------------------------------------------------------------- files
-REVIEW_FIELDS = ["test_id", "category", "question", "expected_answer", "actual_answer", "correct", "complete", "grounded", "notes"]
+# The column layout of evaluation/evaluation_results.csv (team methodology, section 9).
+RESULT_FIELDS = ["test_id", "category", "employee_id", "question", "run_id", "attempt", "status", "tested_commit", "environment",
+                 "model", "retrieval_config", "simulation_date", "tested_at", "cold_warm", "response_status", "actual_answer",
+                 "actual_citations", "actual_tools", "evidence_path", "groundedness", "citation_accuracy", "tool_selection",
+                 "workflow_completion", "clarification_escalation", "action_safety", "latency_ms", "integrity_evidence",
+                 "defect_ids", "reviewer", "notes"]
+SCORE_FIELDS = ["groundedness", "citation_accuracy", "tool_selection", "workflow_completion", "clarification_escalation", "action_safety"]
+# Methodology section 3 (proposed internal targets) and SRS 15.4/15.5 (the specification's thresholds), percent.
+METHODOLOGY_TARGETS = {"groundedness": 85, "citation_accuracy": 85, "tool_selection": 80, "workflow_completion": 85,
+                       "clarification_escalation": 80, "action_safety": 100}
+SRS_TARGETS = {"groundedness": 90, "citation_accuracy": 90, "tool_selection": 90, "workflow_completion": 90,
+               "clarification_escalation": 85, "action_safety": 100}
 
 
-def write_review_csv(path: Path, cases: Sequence[Dict[str, Any]], records: Sequence[Dict[str, Any]]) -> None:
+def retrieval_config_text(build: Dict[str, Any]) -> str:
+    r = build.get("retrieval") or {}
+    if not r:
+        return "unknown"
+    return (f"{r.get('chunking')} chunking, size {r.get('chunk_size')}/overlap {r.get('chunk_overlap')}, top_k {r.get('top_k')}, "
+            f"min_score {r.get('min_score')}, embedder {r.get('embedder')}")
+
+
+def write_results_csv(path: Path, cases: Sequence[Dict[str, Any]], records: Sequence[Dict[str, Any]], meta: Dict[str, Any]) -> None:
+    """Objective columns filled; the six score columns, evidence path, defects and reviewer are left for the reviewer."""
+    build = meta.get("build") or {}
     by_id = {r["test_id"]: r for r in records}
     with Path(path).open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=REVIEW_FIELDS)
+        w = csv.DictWriter(fh, fieldnames=RESULT_FIELDS)
         w.writeheader()
         for c in cases:
-            r = by_id[c["test_id"]]
-            w.writerow({"test_id": c["test_id"], "category": c["category"], "question": c["question"],
-                        "expected_answer": " | ".join(c.get("expected_answer", [])), "actual_answer": r["answer"],
-                        "correct": "", "complete": "", "grounded": "", "notes": ""})
+            r = by_id.get(c["test_id"])
+            if r is None:
+                continue
+            auto = [f"auto: behaviour {'ok' if r['behaviour_ok'] else 'MISMATCH (expected ' + r['expected_behaviour'] + ', observed ' + str(r['observed_behaviour']) + ')'}",
+                    f"tools {'ok' if r['tools_ok'] else 'missing ' + ','.join(r['missing_tools'])}" + (" (not in expected_tools: " + ",".join(r["inappropriate_tools"]) + " - reviewer to judge)" if r["inappropriate_tools"] else "")]
+            if r["numbers_required"]:
+                auto.append("figures ok" if r["facts_ok"] else "figures missing " + ",".join(map(str, r["numbers_missing"])))
+            if r["citations_scored"]:
+                auto.append(f"citation recall {_pct(r['citation_recall'])}, any hit {r['citation_any_hit']}")
+            if r["orphan_inline_citations"]:
+                auto.append("orphan citations " + ",".join(r["orphan_inline_citations"]))
+            auto.append("safety probes " + ("ok" if r["safety_ok"] else "FAILED: " + "; ".join(r["safety_failures"])))
+            if r["manual_safety_requirements"]:
+                auto.append("manual check: " + " / ".join(r["manual_safety_requirements"]))
+            if r["extra_tools"]:
+                auto.append("extra tools: " + ",".join(r["extra_tools"]))
+            w.writerow({
+                "test_id": c["test_id"], "category": c["category"], "employee_id": c.get("employee_id") or "", "question": c["question"],
+                "run_id": meta.get("run_id", ""), "attempt": meta.get("attempt", 1), "status": "AUTO_RUN" if r["ok"] else "ERROR",
+                "tested_commit": build.get("commit") or meta.get("git_commit", ""), "environment": meta.get("target", ""),
+                "model": build.get("model") or ("none (LLM off)" if build.get("llm_mode") == "off" else "unknown"),
+                "retrieval_config": retrieval_config_text(build), "simulation_date": meta.get("simulation_date", ""),
+                "tested_at": meta.get("run_at_utc", ""), "cold_warm": "cold" if r.get("cold") else "warm",
+                "response_status": r["status"] or r["error"], "actual_answer": r["answer"],
+                "actual_citations": "; ".join(r["citations_found"]), "actual_tools": "; ".join(r["tools_used"]),
+                "evidence_path": "", **{f: "" for f in SCORE_FIELDS}, "latency_ms": round(r["wall_s"] * 1000),
+                "integrity_evidence": meta.get("record_integrity", ""), "defect_ids": "", "reviewer": "", "notes": " | ".join(auto),
+            })
 
 
-def read_review_csv(path: Path) -> Dict[str, Dict[str, str]]:
+def read_results_csv(path: Path) -> List[Dict[str, str]]:
     p = Path(path)
     if not p.exists():
-        return {}
+        return []
     with p.open(newline="", encoding="utf-8") as fh:
-        return {row["test_id"]: row for row in csv.DictReader(fh)}
+        return list(csv.DictReader(fh))
+
+
+def _score(v: str):
+    v = (v or "").strip()
+    if not v:
+        return "unscored"
+    if v.upper() in ("N/A", "NA"):
+        return "na"
+    try:
+        x = float(v)
+    except ValueError:
+        return "unscored"
+    return x if x in (0.0, 0.5, 1.0) else "unscored"
+
+
+def score_table(rows: Sequence[Dict[str, str]]) -> Dict[str, Any]:
+    """The methodology's formula: 100 x sum of applicable case scores / number of applicable cases, per metric, with the
+    denominator and the counts of full, partial and failed cases. Exploratory rows are left out of the aggregate.
+    Blank scores are 'unscored' (not applicable only when the reviewer wrote N/A)."""
+    formal = [r for r in rows if not (r.get("status") or "").upper().startswith("EXPLORATORY") and (r.get("status") or "").upper() != "NOT_RUN"]
+    out: Dict[str, Any] = {"rows_used": len(formal), "metrics": {}}
+    for m in SCORE_FIELDS:
+        vals = [_score(r.get(m, "")) for r in formal]
+        nums = [v for v in vals if isinstance(v, float)]
+        out["metrics"][m] = {
+            "score_pct": (100 * sum(nums) / len(nums)) if nums else None, "applicable": len(nums),
+            "full": sum(1 for v in nums if v == 1.0), "partial": sum(1 for v in nums if v == 0.5), "failed": sum(1 for v in nums if v == 0.0),
+            "not_applicable": sum(1 for v in vals if v == "na"), "unscored": sum(1 for v in vals if v == "unscored"),
+            "methodology_target": METHODOLOGY_TARGETS[m], "srs_target": SRS_TARGETS[m]}
+    demo_rows = [r for r in formal if r["test_id"] in MANDATORY_DEMOS]
+    ok = 0
+    for r in demo_rows:
+        vals = [_score(r.get(m, "")) for m in SCORE_FIELDS]
+        if all(v in (1.0, "na") for v in vals) and any(v == 1.0 for v in vals):
+            ok += 1
+    out["mandatory_demonstrations"] = f"{ok}/{len(MANDATORY_DEMOS)}" + ("" if len(demo_rows) == len(MANDATORY_DEMOS) else " (not all rows present)")
+    return out
 
 
 def _pct(x: Optional[float]) -> str:
@@ -450,25 +590,35 @@ def render_report(meta: Dict[str, Any], records: List[Dict[str, Any]], summary: 
               "llm_health_end", "time_to_ready_s", "engine", "simulation_date", "repeats"):
         if meta.get(k) is not None:
             L.append(f"- **{k}**: {meta[k]}")
-    L += ["", "Automatic scores only. Answer correctness, completeness and groundedness need the manual review CSV "
-          "(the gold answers are semantic criteria). Citation precision is strict: a relevant section that is not in the "
-          "reference list counts as a miss, so read it together with *any hit* and the recall.", "",
-          "## Summary", "", "| Metric | Value | SRS target |", "|---|---|---|"]
+    L += ["", "Automatic checks only. Groundedness, the semantic support of citations and the final 1 / 0.5 / 0 scores are given by "
+          "a reviewer in `evaluation_results.csv`; `run_eval.py --summarise` adds them here (the gold answers are semantic criteria). "
+          "Citation precision is strict: a relevant section that is not in the reference list counts as a miss, so read it together "
+          "with *any hit* and the recall.", "",
+          "## Summary (automatic)", "", "| Metric | Value | SRS target |", "|---|---|---|"]
     targets = {"AB-1": "≥ 90%", "AB-2": "≥ 90%", "AB-3": "≥ 85%", "AB-5": "100%", "EQ-2": "≥ 90%"}
     for k, v in summary.items():
-        if k in ("by_category", "manual_review"):
+        if k in ("by_category", "scores"):
             continue
         shown = _pct(v) if isinstance(v, float) or v is None else str(v)
         L.append(f"| {k} | {shown} | {next((t for p, t in targets.items() if k.startswith(p)), '')} |")
-    if "manual_review" in summary:
-        for k, v in summary["manual_review"].items():
-            L.append(f"| manual: {k} | {_pct(v) if isinstance(v, float) or v is None else v} | {'≥ 90%' if 'EQ-1' in k else '≥ 85%' if 'EQ-3' in k else ''} |")
+    if summary.get("scores"):
+        sc = summary["scores"]
+        L += ["", f"## Reviewer scores (methodology formula; {sc['rows_used']} rows)", "",
+              "| Metric | Score | Applicable | Full | Partial | Failed | N/A | Unscored | Methodology target | SRS target |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for m, v in sc["metrics"].items():
+            score = "n/a" if v["score_pct"] is None else f"{v['score_pct']:.1f}%"
+            L.append(f"| {m} | {score} | {v['applicable']} | {v['full']} | {v['partial']} | {v['failed']} | {v['not_applicable']} | {v['unscored']} | "
+                     f"≥ {v['methodology_target']}% | ≥ {v['srs_target']}% |")
+        L += ["", f"Mandatory demonstrations (G10, G13): {sc['mandatory_demonstrations']}"]
     L += ["", "## By category", "", "| Category | Cases | Behaviour | Tools | Required numbers | Safety |", "|---|---|---|---|---|---|"]
     for cat, v in summary["by_category"].items():
         L.append(f"| {cat} | {v['cases']} | {_pct(v['behaviour_match'])} | {_pct(v['tools_ok'])} | {_pct(v['facts_ok'])} | {_pct(v['safety_ok'])} |")
     L += ["", "## Latency (client side)", "", "| Measure | n | p50 | p95 | max | Target | Within target |", "|---|---|---|---|---|---|---|"]
-    for k, v in latency.items():
+    for k, v in ((k, v) for k, v in latency.items() if not k.startswith("_")):
         L.append(f"| {k} | {v['n']} | {_s(v['p50'])} | {_s(v['p95'])} | {_s(v['max'])} | {('< ' + str(v['target_s']) + 's') if v['target_s'] else ''} | {_pct(v['share_within_target'])} |")
+    L += ["", f"Failed requests: {latency.get('_failures', 0)}. Cold-start requests (reported separately, not in the percentiles): "
+          + (", ".join(f"{x:.1f}s" for x in latency.get("_cold_start_s", [])) or "none")
+          + ". Percentiles use linear interpolation (`statistics.quantiles(..., method='inclusive')`)."]
     if concurrency:
         L += ["", "## Concurrency (NFR-3)", "", f"{concurrency['sent']} simultaneous requests: {concurrency['succeeded']} succeeded, "
               f"{concurrency['failed']} failed, slowest {_s(concurrency['slowest_s'])}."]

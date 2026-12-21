@@ -76,6 +76,10 @@ class OpenRouterClient:
         self._max_tokens = max_tokens
         self._effort = reasoning_effort
 
+    @property
+    def model(self) -> str:
+        return self._model
+
     @classmethod
     def from_settings(cls, settings) -> "OpenRouterClient":
         return cls(

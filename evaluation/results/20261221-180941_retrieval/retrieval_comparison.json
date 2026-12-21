@@ -1,0 +1,864 @@
+{
+ "meta": {
+  "run_at_utc": "2026-12-21 18:08:53",
+  "dataset_version": "1.0-draft",
+  "questions": "16: G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, G13, G14, G15, G19",
+  "ks": [
+   3,
+   5,
+   6,
+   10
+  ],
+  "index_section": {
+   "collection": "hr_policies_section_1000_100",
+   "chunks": 226,
+   "mean_chars": 277,
+   "chunk_size": 1000,
+   "chunk_overlap": 100
+  },
+  "embedder": "huggingface / sentence-transformers/all-MiniLM-L6-v2",
+  "index_plain": {
+   "collection": "hr_policies_plain_1000_100",
+   "chunks": 89,
+   "mean_chars": 777,
+   "chunk_size": 1000,
+   "chunk_overlap": 100
+  }
+ },
+ "results": {
+  "section": {
+   "n_cases": 16,
+   "by_k": {
+    "3": {
+     "primary": {
+      "hit_rate": 0.4375,
+      "recall": 0.265625,
+      "precision": 0.16666666666666666,
+      "mrr": 0.3333333333333333
+     },
+     "covered": {
+      "hit_rate": 0.4375,
+      "recall": 0.265625,
+      "precision": 0.16666666666666666,
+      "mrr": 0.3333333333333333
+     }
+    },
+    "5": {
+     "primary": {
+      "hit_rate": 0.5,
+      "recall": 0.3020833333333333,
+      "precision": 0.125,
+      "mrr": 0.3458333333333333
+     },
+     "covered": {
+      "hit_rate": 0.5,
+      "recall": 0.3020833333333333,
+      "precision": 0.125,
+      "mrr": 0.3458333333333333
+     }
+    },
+    "6": {
+     "primary": {
+      "hit_rate": 0.5625,
+      "recall": 0.3802083333333333,
+      "precision": 0.14583333333333331,
+      "mrr": 0.35625
+     },
+     "covered": {
+      "hit_rate": 0.5625,
+      "recall": 0.3802083333333333,
+      "precision": 0.14583333333333331,
+      "mrr": 0.35625
+     }
+    },
+    "10": {
+     "primary": {
+      "hit_rate": 0.6875,
+      "recall": 0.4895833333333333,
+      "precision": 0.1125,
+      "mrr": 0.37142857142857144
+     },
+     "covered": {
+      "hit_rate": 0.6875,
+      "recall": 0.4895833333333333,
+      "precision": 0.1125,
+      "mrr": 0.37142857142857144
+     }
+    }
+   },
+   "latency_ms": {
+    "mean": 34.46666925015052,
+    "p95": 338.95620799739845
+   },
+   "per_case": [
+    {
+     "test_id": "G01",
+     "wanted": [
+      "POL-001 \u00a75.1"
+     ],
+     "top": [
+      "POL-001 \u00a75.1",
+      "POL-001 \u00a74",
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a78.5",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a73",
+      "POL-001 \u00a71",
+      "POL-001 \u00a76.2",
+      "POL-005 \u00a75.1",
+      "POL-006 \u00a712.2"
+     ],
+     "first_relevant_primary": 1,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G02",
+     "wanted": [
+      "POL-001 \u00a75.2"
+     ],
+     "top": [
+      "POL-005 \u00a79.3",
+      "POL-001 \u00a74",
+      "POL-005 \u00a75.1",
+      "POL-001 \u00a73",
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a75.1",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a75.2",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a75.2"
+     ],
+     "first_relevant_primary": 10,
+     "first_relevant_covered": 10
+    },
+    {
+     "test_id": "G03",
+     "wanted": [
+      "POL-002 \u00a75.1",
+      "POL-006 \u00a77.2"
+     ],
+     "top": [
+      "POL-002 \u00a75.1",
+      "POL-002 \u00a75.4",
+      "POL-002 \u00a77.2",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a75.3",
+      "POL-006 \u00a77.2",
+      "POL-003 \u00a74.1",
+      "POL-002 \u00a74",
+      "POL-002 \u00a76.1",
+      "POL-002 \u00a77.1"
+     ],
+     "first_relevant_primary": 1,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G04",
+     "wanted": [
+      "POL-003 \u00a74.1",
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.2"
+     ],
+     "top": [
+      "POL-002 \u00a77.2",
+      "POL-003 \u00a74.1",
+      "POL-002 \u00a75.1",
+      "POL-006 \u00a77.2",
+      "POL-002 \u00a79.2",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a77.1",
+      "POL-002 \u00a74",
+      "POL-003 \u00a73",
+      "POL-006 \u00a73.5"
+     ],
+     "first_relevant_primary": 2,
+     "first_relevant_covered": 2
+    },
+    {
+     "test_id": "G05",
+     "wanted": [
+      "POL-005 \u00a75.1"
+     ],
+     "top": [
+      "POL-005 \u00a75.1",
+      "POL-005 \u00a79.3",
+      "POL-006 \u00a79.1",
+      "POL-005 \u00a74.1",
+      "POL-005 \u00a75.2",
+      "POL-005 \u00a73.1",
+      "POL-006 \u00a78.2",
+      "POL-005 \u00a72",
+      "POL-005 \u00a710.1",
+      "POL-001 \u00a75.2"
+     ],
+     "first_relevant_primary": 1,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G06",
+     "wanted": [
+      "POL-002 \u00a75.1",
+      "POL-006 \u00a77.2",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a75.1"
+     ],
+     "top": [
+      "POL-004 \u00a78.2",
+      "POL-002 \u00a76.2",
+      "POL-002 \u00a74",
+      "POL-004 \u00a79.4",
+      "POL-004 \u00a79.2",
+      "POL-004 \u00a713.1",
+      "POL-004 \u00a713.5",
+      "POL-002 \u00a77.3",
+      "POL-004 \u00a711.1",
+      "POL-006 \u00a77.4"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G07",
+     "wanted": [
+      "POL-005 \u00a74.1",
+      "POL-005 \u00a75.2",
+      "POL-006 \u00a79.1"
+     ],
+     "top": [
+      "POL-005 \u00a75.1",
+      "POL-006 \u00a79.1",
+      "POL-005 \u00a75.2",
+      "POL-005 \u00a79.3",
+      "POL-005 \u00a73.1",
+      "POL-005 \u00a74.1",
+      "POL-005 \u00a710.1",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a76.4",
+      "POL-005 \u00a72"
+     ],
+     "first_relevant_primary": 2,
+     "first_relevant_covered": 2
+    },
+    {
+     "test_id": "G08",
+     "wanted": [
+      "POL-005 \u00a76.4",
+      "POL-006 \u00a79.2"
+     ],
+     "top": [
+      "POL-006 \u00a79.1",
+      "POL-005 \u00a79.4",
+      "POL-005 \u00a75.1",
+      "POL-005 \u00a75.2",
+      "POL-005 \u00a79.3",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a74.1",
+      "POL-005 \u00a79.1",
+      "POL-005 \u00a75.3",
+      "POL-005 \u00a73.1"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G09",
+     "wanted": [
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a74.2",
+      "POL-006 \u00a77.4",
+      "POL-006 \u00a710.1"
+     ],
+     "top": [
+      "POL-004 \u00a74.2",
+      "POL-002 \u00a78.1",
+      "POL-004 \u00a713.2",
+      "POL-006 \u00a77.4",
+      "POL-002 \u00a74",
+      "POL-006 \u00a710.1",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a78.2",
+      "POL-002 \u00a76.2",
+      "POL-002 \u00a78.5"
+     ],
+     "first_relevant_primary": 1,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G10",
+     "wanted": [
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a76.2",
+      "POL-006 \u00a76.2",
+      "POL-006 \u00a76.3"
+     ],
+     "top": [
+      "POL-001 \u00a79.2",
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a73.5",
+      "POL-001 \u00a78.5",
+      "POL-001 \u00a75.1",
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a76.2",
+      "POL-001 \u00a73",
+      "POL-001 \u00a79.3"
+     ],
+     "first_relevant_primary": 7,
+     "first_relevant_covered": 7
+    },
+    {
+     "test_id": "G11",
+     "wanted": [
+      "POL-001 \u00a76.4",
+      "POL-006 \u00a76.4"
+     ],
+     "top": [
+      "POL-001 \u00a79.2",
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a73.5",
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a75.1",
+      "POL-001 \u00a78.5",
+      "POL-006 \u00a712.2",
+      "POL-001 \u00a73",
+      "POL-001 \u00a76.2",
+      "POL-001 \u00a71"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G12",
+     "wanted": [
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a75.3"
+     ],
+     "top": [
+      "POL-006 \u00a712.2",
+      "POL-001 \u00a79.2",
+      "POL-001 \u00a75.3",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a76.4",
+      "POL-006 \u00a76.4",
+      "POL-005 \u00a79.4",
+      "POL-001 \u00a75.1",
+      "POL-001 \u00a75.4",
+      "POL-006 \u00a76.5"
+     ],
+     "first_relevant_primary": 3,
+     "first_relevant_covered": 3
+    },
+    {
+     "test_id": "G13",
+     "wanted": [
+      "POL-003 \u00a74.1",
+      "POL-003 \u00a74.2",
+      "POL-003 \u00a75.3",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a75.1",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-002 \u00a79.2",
+      "POL-006 \u00a712.3",
+      "POL-004 \u00a713.4",
+      "POL-003 \u00a77.1",
+      "POL-002 \u00a77.2",
+      "POL-003 \u00a74.1",
+      "POL-002 \u00a75.2",
+      "POL-002 \u00a77.1",
+      "POL-002 \u00a72",
+      "POL-002 \u00a76.3"
+     ],
+     "first_relevant_primary": 6,
+     "first_relevant_covered": 6
+    },
+    {
+     "test_id": "G14",
+     "wanted": [
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.2",
+      "POL-006 \u00a78.2",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-006 \u00a712.3",
+      "POL-002 \u00a77.2",
+      "POL-002 \u00a79.2",
+      "POL-004 \u00a713.4",
+      "POL-003 \u00a74.1",
+      "POL-002 \u00a77.1",
+      "POL-003 \u00a73",
+      "POL-002 \u00a75.1",
+      "POL-002 \u00a72",
+      "POL-006 \u00a77.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G15",
+     "wanted": [
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.3",
+      "POL-006 \u00a78.4",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-002 \u00a77.2",
+      "POL-006 \u00a712.3",
+      "POL-003 \u00a74.1",
+      "POL-004 \u00a713.4",
+      "POL-002 \u00a79.2",
+      "POL-002 \u00a77.1",
+      "POL-002 \u00a75.2",
+      "POL-004 \u00a713.1",
+      "POL-002 \u00a74",
+      "POL-002 \u00a72"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G19",
+     "wanted": [
+      "POL-003 \u00a76.1",
+      "POL-003 \u00a76.2",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-003 \u00a77.1",
+      "POL-002 \u00a79.2",
+      "POL-004 \u00a713.4",
+      "POL-006 \u00a712.3",
+      "POL-003 \u00a76.2",
+      "POL-003 \u00a77.2",
+      "POL-003 \u00a74.1",
+      "POL-001 \u00a78.2",
+      "POL-003 \u00a72",
+      "POL-003 \u00a75.3"
+     ],
+     "first_relevant_primary": 5,
+     "first_relevant_covered": 5
+    }
+   ]
+  },
+  "plain": {
+   "n_cases": 16,
+   "by_k": {
+    "3": {
+     "primary": {
+      "hit_rate": 0.1875,
+      "recall": 0.140625,
+      "precision": 0.0625,
+      "mrr": 0.09375
+     },
+     "covered": {
+      "hit_rate": 0.4375,
+      "recall": 0.3125,
+      "precision": 0.16666666666666666,
+      "mrr": 0.34375
+     }
+    },
+    "5": {
+     "primary": {
+      "hit_rate": 0.3125,
+      "recall": 0.1875,
+      "precision": 0.0625,
+      "mrr": 0.121875
+     },
+     "covered": {
+      "hit_rate": 0.625,
+      "recall": 0.4270833333333333,
+      "precision": 0.15,
+      "mrr": 0.384375
+     }
+    },
+    "6": {
+     "primary": {
+      "hit_rate": 0.375,
+      "recall": 0.20833333333333334,
+      "precision": 0.0625,
+      "mrr": 0.13229166666666667
+     },
+     "covered": {
+      "hit_rate": 0.8125,
+      "recall": 0.5,
+      "precision": 0.15625,
+      "mrr": 0.415625
+     }
+    },
+    "10": {
+     "primary": {
+      "hit_rate": 0.4375,
+      "recall": 0.22395833333333334,
+      "precision": 0.043750000000000004,
+      "mrr": 0.13854166666666667
+     },
+     "covered": {
+      "hit_rate": 0.8125,
+      "recall": 0.546875,
+      "precision": 0.10625000000000001,
+      "mrr": 0.415625
+     }
+    }
+   },
+   "latency_ms": {
+    "mean": 5.5645157501658105,
+    "p95": 6.555083000421291
+   },
+   "per_case": [
+    {
+     "test_id": "G01",
+     "wanted": [
+      "POL-001 \u00a75.1"
+     ],
+     "top": [
+      "POL-001 \u00a73",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a71",
+      "POL-001 \u00a78.2",
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a76.1",
+      "POL-006 \u00a72",
+      "POL-006 \u00a76.5",
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a712.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G02",
+     "wanted": [
+      "POL-001 \u00a75.2"
+     ],
+     "top": [
+      "POL-001 \u00a73",
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a78.2",
+      "POL-006 \u00a76.2",
+      "POL-005 \u00a75.1",
+      "POL-005 \u00a73.2",
+      "POL-006 \u00a72",
+      "POL-001 \u00a71",
+      "POL-005 \u00a79.2",
+      "POL-001 \u00a79.4"
+     ],
+     "first_relevant_primary": 2,
+     "first_relevant_covered": 2
+    },
+    {
+     "test_id": "G03",
+     "wanted": [
+      "POL-002 \u00a75.1",
+      "POL-006 \u00a77.2"
+     ],
+     "top": [
+      "POL-002 \u00a73.1",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a76.4",
+      "POL-004 \u00a713.4",
+      "POL-004 \u00a78.2",
+      "POL-003 \u00a73.1",
+      "POL-002 \u00a75.2",
+      "POL-006 \u00a76.5",
+      "POL-002 \u00a71",
+      "POL-004 \u00a79.4"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G04",
+     "wanted": [
+      "POL-003 \u00a74.1",
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.2"
+     ],
+     "top": [
+      "POL-003 \u00a73.1",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a76.4",
+      "POL-002 \u00a73.1",
+      "POL-004 \u00a713.4",
+      "POL-002 \u00a75.2",
+      "POL-004 \u00a78.2",
+      "POL-006 \u00a76.5",
+      "POL-006 \u00a712.3",
+      "POL-002 \u00a71"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G05",
+     "wanted": [
+      "POL-005 \u00a75.1"
+     ],
+     "top": [
+      "POL-005 \u00a71",
+      "POL-005 \u00a75.1",
+      "POL-006 \u00a78.6",
+      "POL-005 \u00a73.2",
+      "POL-001 \u00a73",
+      "POL-006 \u00a78.2",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a76.3",
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a78.2"
+     ],
+     "first_relevant_primary": 2,
+     "first_relevant_covered": 2
+    },
+    {
+     "test_id": "G06",
+     "wanted": [
+      "POL-002 \u00a75.1",
+      "POL-006 \u00a77.2",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a75.1"
+     ],
+     "top": [
+      "POL-004 \u00a78.2",
+      "POL-004 \u00a79.2",
+      "POL-004 \u00a79.4",
+      "POL-004 \u00a714.2",
+      "POL-004 \u00a74.1",
+      "POL-006 \u00a74.1",
+      "POL-004 \u00a713.5",
+      "POL-004 \u00a713.1",
+      "POL-003 \u00a75.1",
+      "POL-002 \u00a71"
+     ],
+     "first_relevant_primary": 5,
+     "first_relevant_covered": 5
+    },
+    {
+     "test_id": "G07",
+     "wanted": [
+      "POL-005 \u00a74.1",
+      "POL-005 \u00a75.2",
+      "POL-006 \u00a79.1"
+     ],
+     "top": [
+      "POL-005 \u00a75.1",
+      "POL-005 \u00a71",
+      "POL-006 \u00a78.6",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a73.2",
+      "POL-005 \u00a76.3",
+      "POL-001 \u00a73",
+      "POL-005 \u00a79.5",
+      "POL-006 \u00a78.2",
+      "POL-001 \u00a75.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 1
+    },
+    {
+     "test_id": "G08",
+     "wanted": [
+      "POL-005 \u00a76.4",
+      "POL-006 \u00a79.2"
+     ],
+     "top": [
+      "POL-005 \u00a75.1",
+      "POL-006 \u00a78.6",
+      "POL-005 \u00a79.2",
+      "POL-005 \u00a71",
+      "POL-005 \u00a73.2",
+      "POL-005 \u00a76.3",
+      "POL-003 \u00a74.3",
+      "POL-001 \u00a75.2",
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a76.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 6
+    },
+    {
+     "test_id": "G09",
+     "wanted": [
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a74.2",
+      "POL-006 \u00a77.4",
+      "POL-006 \u00a710.1"
+     ],
+     "top": [
+      "POL-004 \u00a713.1",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a74.4",
+      "POL-004 \u00a78.2",
+      "POL-004 \u00a713.5",
+      "POL-004 \u00a73.1",
+      "POL-004 \u00a75.3",
+      "POL-004 \u00a714.2",
+      "POL-002 \u00a71",
+      "POL-004 \u00a79.2"
+     ],
+     "first_relevant_primary": 2,
+     "first_relevant_covered": 2
+    },
+    {
+     "test_id": "G10",
+     "wanted": [
+      "POL-001 \u00a75.3",
+      "POL-001 \u00a76.2",
+      "POL-006 \u00a76.2",
+      "POL-006 \u00a76.3"
+     ],
+     "top": [
+      "POL-006 \u00a712.2",
+      "POL-001 \u00a79.1",
+      "POL-001 \u00a78.2",
+      "POL-001 \u00a73",
+      "POL-001 \u00a76.1",
+      "POL-006 \u00a76.5",
+      "POL-006 \u00a73.2",
+      "POL-006 \u00a712.2",
+      "POL-001 \u00a71",
+      "POL-006 \u00a76.2"
+     ],
+     "first_relevant_primary": 10,
+     "first_relevant_covered": 5
+    },
+    {
+     "test_id": "G11",
+     "wanted": [
+      "POL-001 \u00a76.4",
+      "POL-006 \u00a76.4"
+     ],
+     "top": [
+      "POL-006 \u00a712.2",
+      "POL-001 \u00a79.1",
+      "POL-001 \u00a78.2",
+      "POL-001 \u00a73",
+      "POL-006 \u00a76.5",
+      "POL-001 \u00a76.1",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a71",
+      "POL-001 \u00a75.2",
+      "POL-006 \u00a73.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G12",
+     "wanted": [
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a75.3"
+     ],
+     "top": [
+      "POL-006 \u00a712.2",
+      "POL-006 \u00a76.2",
+      "POL-001 \u00a78.2",
+      "POL-001 \u00a75.2",
+      "POL-001 \u00a73",
+      "POL-001 \u00a79.1",
+      "POL-001 \u00a76.3",
+      "POL-003 \u00a74.3",
+      "POL-005 \u00a79.2",
+      "POL-006 \u00a76.3"
+     ],
+     "first_relevant_primary": 4,
+     "first_relevant_covered": 4
+    },
+    {
+     "test_id": "G13",
+     "wanted": [
+      "POL-003 \u00a74.1",
+      "POL-003 \u00a74.2",
+      "POL-003 \u00a75.3",
+      "POL-004 \u00a74.1",
+      "POL-004 \u00a75.1",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-004 \u00a713.4",
+      "POL-006 \u00a712.3",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a75.2",
+      "POL-002 \u00a73.1",
+      "POL-003 \u00a73.1",
+      "POL-002 \u00a76.4",
+      "POL-002 \u00a71",
+      "POL-002 \u00a76.1",
+      "POL-004 \u00a713.1"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": 6
+    },
+    {
+     "test_id": "G14",
+     "wanted": [
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.2",
+      "POL-006 \u00a78.2",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-006 \u00a712.3",
+      "POL-004 \u00a713.4",
+      "POL-002 \u00a79.1",
+      "POL-002 \u00a75.2",
+      "POL-002 \u00a76.4",
+      "POL-003 \u00a73.1",
+      "POL-002 \u00a73.1",
+      "POL-004 \u00a713.1",
+      "POL-002 \u00a71",
+      "POL-004 \u00a78.2"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G15",
+     "wanted": [
+      "POL-003 \u00a74.3",
+      "POL-003 \u00a75.3",
+      "POL-006 \u00a78.4",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-006 \u00a712.3",
+      "POL-004 \u00a713.4",
+      "POL-002 \u00a75.2",
+      "POL-002 \u00a79.1",
+      "POL-004 \u00a713.1",
+      "POL-002 \u00a76.4",
+      "POL-003 \u00a73.1",
+      "POL-002 \u00a73.1",
+      "POL-004 \u00a78.2",
+      "POL-004 \u00a713.5"
+     ],
+     "first_relevant_primary": null,
+     "first_relevant_covered": null
+    },
+    {
+     "test_id": "G19",
+     "wanted": [
+      "POL-003 \u00a76.1",
+      "POL-003 \u00a76.2",
+      "POL-006 \u00a78.5"
+     ],
+     "top": [
+      "POL-006 \u00a712.3",
+      "POL-004 \u00a713.4",
+      "POL-003 \u00a76.5",
+      "POL-002 \u00a79.1",
+      "POL-006 \u00a72",
+      "POL-003 \u00a76.2",
+      "POL-003 \u00a73.1",
+      "POL-001 \u00a78.2",
+      "POL-002 \u00a76.4",
+      "POL-002 \u00a77.4"
+     ],
+     "first_relevant_primary": 6,
+     "first_relevant_covered": 6
+    }
+   ]
+  }
+ }
+}

@@ -3,6 +3,11 @@
 
   python scripts/smoke.py http://127.0.0.1:8000
   python scripts/smoke.py https://your-service.onrender.com --wait 240
+  python scripts/smoke.py https://your-service.onrender.com --wait 900 --expect-commit 3f2a9c1
+
+--expect-commit makes the script wait until /health reports that commit (build.commit, from Render's RENDER_GIT_COMMIT).
+After a deploy request the old version keeps answering while the new one builds; without this the checks can run against
+the old instance and fail with a gateway error (502) when Render swaps instances.
 
 Standard library only, so it runs anywhere. It waits for the service to wake up (free-tier cold start), then checks
 /health, /personas, a validation error, and the international remote work workflow for E002 (42 calendar days against a
@@ -32,25 +37,46 @@ def call(base: str, path: str, body=None, timeout: float = 190.0):
         return exc.code, exc.read().decode("utf-8", "replace")
 
 
-def wait_until_ready(base: str, wait_s: float) -> dict:
-    deadline, last = time.time() + wait_s, "no response"
+def wait_until_ready(base: str, wait_s: float, expect_commit: str = "") -> dict:
+    deadline, last, announced = time.time() + wait_s, "no response", 0.0
+    want = expect_commit.strip().lower()[:7]
     while time.time() < deadline:
         try:
             status, raw = call(base, "/health", timeout=20)
             health = json.loads(raw)
-            if status == 200 and health.get("components", {}).get("retrieval", {}).get("status") != "warming":
+            seen = str((health.get("build") or {}).get("commit", "unknown")).lower()
+            warming = health.get("components", {}).get("retrieval", {}).get("status") == "warming"
+            if status == 200 and not warming and want and seen == "unknown":
+                print("note: the platform does not report its commit, so the deployed version cannot be verified; continuing", flush=True)
                 return health
-            last = f"HTTP {status}, status={health.get('status')}, retrieval={health.get('components', {}).get('retrieval')}"
+            if status == 200 and not warming and (not want or seen == want):
+                return health
+            last = f"HTTP {status}, status={health.get('status')}, commit={seen}" + (f" (waiting for {want})" if want and seen != want else "")
         except Exception as exc:  # noqa: BLE001 - cold start: connection refused, timeouts, 502 pages
             last = f"{type(exc).__name__}"
+        if time.time() - announced > 30:
+            print(f"waiting for the service... {last}", flush=True)
+            announced = time.time()
         time.sleep(5)
     raise SystemExit(f"FAIL: service not ready within {wait_s:.0f}s (last: {last})")
+
+
+def chat_with_retry(base: str, body: dict, attempts: int = 3, pause_s: float = 20.0):
+    """A gateway error (502/503/504) while the platform swaps instances is retried; anything else is returned as it is."""
+    for n in range(1, attempts + 1):
+        status, raw = call(base, "/chat", body)
+        if status not in (502, 503, 504) or n == attempts:
+            return status, raw
+        print(f"note: HTTP {status} from the gateway, retrying in {pause_s:.0f}s ({n}/{attempts - 1})", flush=True)
+        time.sleep(pause_s)
+    return status, raw
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("url")
     ap.add_argument("--wait", type=float, default=180.0, help="seconds to wait for the service to become ready")
+    ap.add_argument("--expect-commit", default="", help="wait until /health reports this commit (full or short id)")
     ap.add_argument("--require-llm", action="store_true", help="fail if the language model is not configured and working")
     args = ap.parse_args()
     base = args.url.rstrip("/")
@@ -61,7 +87,7 @@ def main() -> int:
         if not ok:
             failures.append(name)
 
-    health = wait_until_ready(base, args.wait)
+    health = wait_until_ready(base, args.wait, args.expect_commit)
     seen_text.append(json.dumps(health))
     comps = health.get("components", {})
     check("health: application and MCP are up", comps.get("application", {}).get("status") == "up" and comps.get("mcp", {}).get("status") == "up", json.dumps(comps))
@@ -75,7 +101,7 @@ def main() -> int:
     status, raw = call(base, "/chat", {"message": ""})
     check("validation: empty message is rejected with 400", status == 400 and json.loads(raw).get("category") == "validation", f"HTTP {status}")
 
-    status, raw = call(base, "/chat", {"message": E002_PROMPT})
+    status, raw = chat_with_retry(base, {"message": E002_PROMPT})
     seen_text.append(raw)
     body = json.loads(raw) if raw.startswith("{") else {}
     answer = body.get("answer", "")
