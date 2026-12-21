@@ -56,6 +56,11 @@ class TrackedLLM:
     def configured(self) -> bool:
         return self._inner is not None
 
+    @property
+    def model(self) -> Optional[str]:
+        """The model id (a public slug such as vendor/name:free), for /health and evaluation evidence."""
+        return getattr(self._inner, "model", None)
+
     def complete(self, messages):
         if self._inner is None:
             raise LLMError("LLM is not configured", kind="not_configured")

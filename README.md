@@ -66,25 +66,37 @@ python scripts/smoke.py http://127.0.0.1:5000       # health, personas, validati
 The gold standard lives in `evaluation/gold_standard.json` (partner-owned). The scripts only read it.
 
 ```bash
-# the deployed application: behaviour, tools, citations, required figures, safety probes, latency p50/p95, 5 concurrent users
+# the deployed application, language model on. Throttled automatically to ONE request per minute (free-model limits);
+# 20 cases = about 20 minutes and up to about 40 of the 50 free daily model calls
 python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-on
 
-# correctness without the model (deterministic, no provider quota): LLM_MODE=off in Render, then set it back to auto
+# correctness without the model (deterministic, no provider quota, no waiting): LLM_MODE=off in Render, then set it back
 python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-off
+python scripts/run_eval.py --local --llm off --label local-llm-off      # also hashes mock_data before/after (integrity evidence)
+
+# interrupted or rate-limited? continue where it stopped (answered cases are kept)
+python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --resume evaluation/results/<run>
 
 # retrieval ablation, no LLM: section-aware vs plain chunking, K = 3, 5, 6, 10
 python scripts/compare_retrieval.py --build
 ```
 
-Each run writes `evaluation/results/<time>_<label>/` with `results.json`, `report.md` and `manual_review.csv`. Answer
-correctness, completeness and groundedness are judged by a person (fill `correct`, `complete`, `grounded` with Y or N), then
-`python scripts/run_eval.py --summarise <dir>` adds them to the report. `pytest tests/test_evaluation.py` runs the same
-scoring against the gold file with a fake retriever, so the deterministic part of every case is also a regression test.
+`--throttle auto` (default) waits 60 s between request starts when `/health` shows the model in use, and does nothing when
+it is off; `--throttle 0` disables it, `--throttle N` sets another interval. When throttled, repeat timings, the concurrency
+check and the warm-up are off unless requested. The plan (requests, ETA, estimated provider calls) is printed first.
+
+Each run writes `evaluation/results/<time>_<label>/` with `results.json` (rewritten after every case), `report.md` and
+`evaluation_results.csv` in the team's column layout (`evaluation/evaluation_methodology.md`): commit, model, retrieval
+configuration, answer, citations, tools, latency and automatic checks are filled in; the six score columns (1 / 0.5 / 0 /
+N/A) are left for the reviewer. Then `python scripts/run_eval.py --summarise <dir>` computes the methodology's metrics
+(100 x sum of scores / applicable cases, with full/partial/failed counts and both target sets). Latency percentiles use
+linear interpolation; cold-start requests are reported separately. The commit comes from `/health` (`build.commit`).
+`pytest tests/test_evaluation.py` runs the same scoring against the gold file with a fake retriever.
 
 ## API
 
 `POST /chat`, `GET /health`, `GET /personas`, `GET /openapi.yaml` (contract: `app/openapi.yaml`). `/health` reports
-application, MCP, vector database, retrieval and LLM status and never exposes secrets.
+application, MCP, vector database, retrieval and LLM status plus a `build` object (commit, model, retrieval settings) and never exposes secrets.
 
 ## Configuration (environment variables)
 

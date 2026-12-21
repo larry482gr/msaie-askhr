@@ -62,6 +62,8 @@
     if (extra.status) meta.appendChild(el("span", "badge " + extra.status, STATUS_TEXT[extra.status] || extra.status));
     wrap.appendChild(meta);
     var bubble = el("div", "bubble");
+    // The API repeats the draft at the end of the answer text; the draft panel below shows it, so show it only once.
+    if (role === "assistant" && extra.draft) text = text.split("\n\nDraft email (not sent)")[0];
     if (role === "assistant" && extra.status !== "error") renderAnswer(bubble, text, id); else bubble.textContent = text;
     wrap.appendChild(bubble);
     if (extra.draft) wrap.appendChild(renderDraft(extra.draft));

@@ -12,6 +12,8 @@ from werkzeug.exceptions import HTTPException
 from rag.answer import LLMError, OpenRouterClient
 from rag.config import ConfigError, Settings
 
+from .buildinfo import build_info
+
 from .service import ApiError, ChatService
 
 log = logging.getLogger("askhr.api")
@@ -131,7 +133,7 @@ def create_app(service: Optional[ChatService] = None, executor: Any = None, brid
         else:
             overall = "ok"
         body = {"status": overall, "components": components, "engine": service.engine,
-                "simulation_date": settings.simulation_date.isoformat()}
+                "simulation_date": settings.simulation_date.isoformat(), "build": build_info(settings, service.llm.model)}
         return jsonify(body), (503 if overall == "down" else 200)
 
     @app.get("/personas")

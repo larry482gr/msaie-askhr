@@ -304,6 +304,10 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
         profile, early = await _lookup(ctx, state, emp_id)
         if early:
             return early
+        gaps = [m for m, ok in (("destination_country", s.get("destination_country")),
+                                ("duration", s.get("requested_days") or s.get("start_date"))) if not ok]
+        if gaps:  # BR-014: ask before searching or assessing anything; the verified ID is remembered for the next turn
+            return _clarify(A.ask_for(gaps), state, verified_employee_id=emp_id)
         results = await _search(
             ctx, "international remote work annual limit calendar days counting prior approval exception review HR Tax Information Security",
             category="international_work_tax", top_k=20)  # POL-003 has 24 sections: this takes the relevant ones
