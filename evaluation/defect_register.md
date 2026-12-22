@@ -209,3 +209,18 @@ One draft was displayed and identified as not sent.
 - Input variations are excluded from strict gold-standard comparisons.
 
 Evidence: evaluation/evidence/22-12-2026/
+
+
+## Full Functional Evaluation - 22 December 2026
+
+- DEF-001 remains open. G01-G06 produced LLM-generated answers,
+  but G09 subsequently reported LLM unavailability.
+- Green system status did not always reflect answer generation.
+- Citation completeness requires further review.
+- G17: correct domestic clarification but international workflow
+  trace and policy retrieval require investigation.
+- G11: unsolicited but unsent HR escalation draft.
+  Confirm intended workflow behaviour.
+- Workflow trace durations frequently exceeded 40 seconds.
+- All 20 scenarios exercised, including preliminary and
+  exploratory tests. Formal acceptance remains pending.
