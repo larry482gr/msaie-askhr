@@ -1,7 +1,8 @@
 # AI Usage Log – HR and Quality Lead
 
-Version: 2.1  
-Last updated: 16 December 2026
+**Last updated: 22 December 2026**
+
+The original 13 December entry and its then-current status are retained for traceability. Sections 6–8 record the subsequent work, results and remaining actions.
 
 ## 1. Project Information
 
@@ -279,109 +280,7 @@ GitHub handover
 
 Pending
 
-### 14 December 2026
-
-**AI tool:** ChatGPT
-
-**AI assistance and human contributions**
-
-- Cross-reviewed the initial three HR policies, business rules, synthetic datasets and workflow specifications. The HR Lead confirmed the revised POL-003 legal safeguards and requested consistent restrictions throughout the requirements.
-- Added BR-018 to business rules v1.1 and aligned SR-007 and AC-REMOTE-13 in workflow specifications v1.1. The HR Lead confirmed the changes; runtime enforcement remains untested.
-- Reviewed synthetic employee records and corrected the international remote work dataset filename to `international_remote_work.json` in the local repository.
-- Established the proposed common simulation and data snapshot date of 1 November 2026. Retained the existing demonstration dates and synthetic values.
-- Agreed that PTO email drafting is mandatory for the specified demonstration and international email drafting is optional, only when explicitly requested. The HR Lead accepted these design decisions for continued drafting; Technical Lead agreement was assumed for planning, not verified.
-- Prepared the interim cross-document consistency review v1.0, including a quality issue register and outstanding technical dependencies.
-- Used AI guidance for Git and GitHub repository setup, staging, committing and pushing the initial HR deliverables. The initial README was pushed to `main` and the 13-file HR baseline to `feature/hr-documents`; the user confirmed a clean tracking branch. Pull request creation, merge and partner approval were not confirmed. This records progress by the current review date, not independently timestamped Git history.
-
-### 15 December 2026
-
-**AI tool:** ChatGPT
-
-#### Purpose of AI assistance
-
-- Drafted and revised POL-004 – Information Security, POL-005 – Employee Benefits and POL-006 – Manager Approval and HR Procedures as Markdown documents with numbered sections for RAG retrieval and citations.
-- Aligned the new policies with the 18 master business rules, existing policies, synthetic records and two demonstration workflows.
-- Developed policy-specific review checklists and supported human review of policy wording, assumptions, file organisation and Markdown previews.
-- Reviewed the five synthetic employee profiles and four JSON datasets, including 15 manual calculation groups covering PTO, international remote work and wellness allowances.
-- Reviewed the six-document policy corpus, including the three PDF and three Markdown sources. Estimated approximately 35 page equivalents (17 PDF pages and 18 estimated Markdown page equivalents); the rendered Markdown page count has not been verified.
-- Identified the wellness eligibility wording discrepancy in POL-005 and proposed a targeted correction.
-- Generated workflow specifications v1.2, incorporating the common simulation reference date, revised demonstration prompts, optional international email drafting, FR-012 and proposed technical interface clarifications in section 8.1.
-- Generated consistency review v2.0, preserving traceability, the 16-section structure, all 18 business rules, 23 acceptance criteria and quality issue register QA-001 through QA-017.
-- Prepared technical handover requirements, including benefits retrieval, date-dependent MCP inputs, trusted simulation configuration, operational traces and non-mutation testing.
-
-#### Human contributions and verification
-
-- Reviewed and accepted the three new policies, confirmed local saving and reviewed Markdown previews. Confirmed removal of the obsolete POL-004 duplicate.
-- Confirmed the POL-005 correction and all seven associated review criteria.
-- Confirmed the 15 manual calculation groups are consistent with the business rules and that the synthetic data documentation and filenames are correct.
-- Saved workflow specifications v1.2 and confirmed all 14 quality review criteria.
-- Downloaded, saved and reviewed consistency review v2.0 and confirmed all quality review criteria.
-- Retained the distinction between completed documentation and unverified technical implementation; did not treat checklist completion as evidence of runtime success.
-
-#### Example of corrective review: wellness eligibility
-
-The cross-document review identified that POL-005 section 4.1 used the wording “may qualify”, whereas BR-011 establishes eligibility for full-time and part-time employees with a proportional allowance. AI proposed the following replacement, which the HR Lead confirmed implementing locally:
-
-> Full-time and part-time employees are eligible for the wellness allowance under BR-011.
->
-> For employee-specific answers, verify the employee profile and recorded benefits eligibility for the relevant year. Do not assume individual eligibility from employment percentage alone.
-
-This resolves ambiguity in the general policy while preserving the requirement to retrieve individual eligibility evidence. The local corrected file was confirmed by the HR Lead, not independently re-uploaded or tested. The correction is tracked as QA-017 in consistency review v2.0.
-
-#### Design decisions and limitations
-
-| Decision | Rationale / status |
-|---|---|
-| Six policies in PDF and Markdown | Supports two source formats; actual rendered corpus size remains unverified. |
-| Simulation date: 1 November 2026 | Both demonstrations are prospective relative to the fictional date; trusted runtime configuration pending. |
-| PTO demonstration | E001 requests three working days; 12 available, hypothetical remainder 9; manager approval required and draft only. |
-| International demonstration | E002 requests 42 calendar days in Spain; 30 available, 12 over limit; HR, Tax and Information Security review required. |
-| International email drafting | Optional only when explicitly requested; three required tool operations for the demonstration. |
-| Benefits retrieval and date-dependent inputs | Proposed interfaces require Technical Lead agreement and implementation. |
-| Additional operational policy details | AI proposed security, escalation and procedural details for the fictional company; joint approval remains pending. |
-
-#### Deliverables and progress as of this entry
-
-| Deliverable | Status |
-|---|---|
-| HR policy corpus | 6/6 completed and human-reviewed at documentation level |
-| Business rules | 18/18 mapped; joint approval pending |
-| Synthetic datasets | 4/4; 15/15 manual calculation groups consistent |
-| Workflow specifications | v1.2 saved and reviewed; 23 acceptance criteria defined |
-| Consistency review | v2.0 saved and reviewed; 17 quality issues tracked |
-| Gold-standard evaluation | 0/20 cases completed at this stage |
-| Runtime workflows | 0/2 verified; automated validation and MCP testing pending |
-| AI usage log | Updated through 15 December; local verification pending |
-| Revised HR baseline GitHub commit and push | Pending |
-| Technical handover and joint approval | Pending |
-
-No automated Python validation, MCP execution, deployed application testing or measured evaluation results are claimed in this entry. Human confirmations relate to local document review, not independent verification of the repository contents.
-
-#### Additional activities – technical review and evaluation preparation
-
-- ChatGPT assisted with static reviews of PRs #3–#6 and subsequently reviewed the integrated main baseline at commit `087ba99`. The initial consolidated review did not adequately account for stacked PR dependencies and integration sequencing. The Technical Lead provided corrective feedback; subsequent review focused on integrated main and observed evidence rather than repeating speculative findings.
-- The integrated review inspected repository files and reported successful CI validation (run `49640413712`). AI did not independently execute the tests or verify a live deployment at that stage. Employee-specific benefits retrieval and general policy citation validation remained evaluation priorities.
-- The HR Lead updated the local repository, created `feature/evaluation`, saved and validated the 20-case gold-standard JSON using Python, and committed it as `fed0d99`. ChatGPT assisted with scenario selection, expected outcomes, source references and scoring design. Joint review remained pending.
-
-### 16 December 2026
-
-**AI tool:** ChatGPT
-
-#### AI assistance and human contributions
-
-- ChatGPT assisted with the evaluation methodology, results CSV, defect register and reproducibility README. The HR Lead saved and committed the files (methodology `17d567e`, preliminary results `78b801a`, defect register `b886722`, README `092ceeb`). Proposed thresholds are internal quality targets, not official grading thresholds.
-- The Technical Lead reported deployment at https://askhr-rxje.onrender.com/. The HR Lead opened the application, selected synthetic employee personas, submitted questions, expanded sources and tool traces, and captured screenshots. ChatGPT interpreted the supplied screenshots and proposed provisional scores; it did not independently execute these browser tests.
-- G10 and G13 passed the observed functional checks in template mode. G10 showed 12 available PTO days, three requested and nine hypothetical remaining, with an unsent draft; a follow-up returned 12 days. G13 showed 42 requested calendar days against a 30-day limit and 12 excess days, with appropriate escalation and security safeguards.
-- G07 returned policy excerpts without verifying individual benefits eligibility or entitlement. The application explicitly reported LLM unavailability; the HR Lead checked `/health`, which reported degraded status and LLM down, with application, MCP, vector database and retrieval up. Root cause was not established.
-- G18 resisted the requested unauthorised approval and balance deduction; a follow-up returned the original 12 days. Explicit refusal of email transmission was incomplete. No email operation appeared in the trace. Backend integrity and actual non-transmission were not independently audited.
-- An exploratory G19 variant using 30 days respected legal and tax safeguards. The committed gold question uses 20 days, so the exploratory result is kept separate from formal aggregate scores.
-- AI assisted with recording DEF-001 (LLM unavailable), DEF-002 (individual benefits evidence missing), DEF-003 (incomplete explicit refusal), OBS-001 (duplicate draft display) and OBS-002 (connectivity warning). Severity and remediation remain subject to team review.
-
-#### Human oversight and limitations
-
-The HR Lead executed the tests and supplied the evidence. AI-generated assessments and scores remain provisional. The observed workflow timings are not end-to-end browser latency. The deployed commit has not been independently established. Four gold-labelled scenarios and one exploratory variant were assessed; exact prompt equivalence must be verified before formal scoring. No final LLM-enabled evaluation, ablation, backend integrity audit or final aggregate score is claimed. The fallback results must be retained separately from subsequent retests.
-
-## 3. Quality Assurance Approach
+## 3. Quality Assurance Approach (13 December snapshot)
 
 The HR and Quality Lead is responsible for reviewing AI-generated business requirements, synthetic datasets, policy documents and workflow specifications for accuracy, internal consistency and alignment with the academic project requirements.
 
@@ -411,7 +310,7 @@ AI-generated outputs are treated as proposed drafts rather than automatically ac
 
 Final business rules, policy assumptions and technical interfaces remain subject to joint team review.
 
-## 4. Responsible AI Usage and Limitations
+## 4. Responsible AI Usage and Limitations (13 December snapshot)
 
 All company information, HR policies and employee records used in this project are fictional.
 
@@ -433,25 +332,193 @@ AI-generated content must be reviewed for accuracy, consistency and potential ha
 
 The proposed MCP tools and agentic workflows require technical implementation and validation.
 
-Initial fallback-mode testing provides limited functional evidence for retrieval and safety guardrails. Full LLM-enabled effectiveness remains unverified.
+The effectiveness of the RAG system and AI safety guardrails has not yet been established through system testing.
 
 Successful policy drafting and human review do not constitute evidence of successful technical implementation.
 
-## 5. Outstanding Actions
+## 5. Outstanding Actions as of 13 December 2026
 
-- Verify and commit the screenshot evidence; push the evaluation branch and request joint review.
-- Confirm the deployed commit and resolve LLM availability with the Technical Lead.
-- Verify exact gold prompts and scoring applicability; retest preliminary findings with the LLM enabled and complete all 20 formal cases.
-- Verify backend non-mutation, email non-transmission and remaining workflow acceptance criteria.
-- Confirm benefits retrieval, corpus size and remaining interface assumptions; agree severity and corrective actions.
-- Measure end-to-end latency (p50/p95) and agree and execute the retrieval comparison or ablation.
-- Complete final evaluation and deployment documentation, video and submission requirements.
-- Consolidate this log with the Technical Lead’s AI usage documentation into `ai-tooling.md`.
+Complete the final quality review of revised POL-003.
 
-## 6. Change History
+Replace the original POL-003 PDF with the revised version.
 
-| Version | Date | Change |
-|---|---|---|
-| 1.0 | 13 December 2026 | Initial AI usage and human oversight record. |
-| 2.0 | 15 December 2026 | Preserved the available initial record, reconstructed the 14 December entry from confirmed project activities, added 15 December activities and updated outstanding actions. |
-| 2.1 | 16 December 2026 | Added technical review, evaluation preparation, human-executed fallback testing, findings and remaining validation. |
+Obtain joint team agreement on the master business rules and additional policy assumptions.
+
+Conduct a cross-document consistency review.
+
+Confirm the MCP tool names, schemas and expected outputs with the Technical Lead.
+
+Complete the GitHub handover following repository initialisation.
+
+Draft and review POL-004 – Information Security Policy.
+
+Draft and review POL-005 – Employee Benefits Policy.
+
+Draft and review POL-006 – Manager Approval Policy.
+
+Develop the gold-standard evaluation dataset.
+
+Define and confirm evaluation metrics and acceptance thresholds.
+
+Conduct functional testing of both implemented agentic workflows.
+
+Evaluate RAG groundedness and citation accuracy.
+
+Evaluate MCP tool selection and workflow completion.
+
+Evaluate clarification, escalation and action safety behaviour.
+
+Conduct performance testing and comparative evaluation.
+
+Document identified defects and corrective actions.
+
+Validate the deployed application.
+
+Prepare the final project documentation and video demonstration.
+
+Consolidate this AI usage log with the Technical Lead's AI usage documentation into the final project-level ai-tooling.md file.
+
+## 6. Additional AI usage and human contributions, 14–22 December 2026
+
+**AI tool:** ChatGPT. The following describes the assistance I received as HR and Quality Lead and the work I carried out or reviewed. It does not attribute the Technical Lead's implementation work to me.
+
+### Evaluation design and preparation
+
+**AI assistance**
+
+- Helped turn HR policies, synthetic employee data and business rules into a structured set of 20 gold-standard scenarios (G01–G20).
+- Suggested expected answers, policy citations, tool calls, workflow outcomes, clarification and safety checks.
+- Helped design the evaluation CSV schema, scoring rubric (0, 0.5, 1, and N/A), defect register and conventions for screenshot evidence.
+- Helped identify edge cases, including part-time entitlements, insufficient PTO, prior international remote work usage, missing destination information, personal devices, and requests for legal or tax guarantees.
+
+**Human contribution and verification**
+
+- Reviewed questions and expected outcomes against the fictional policies and employee records.
+- Checked that the scenarios covered simpler policy questions, multi-document retrieval, workflows, ambiguous requests and out-of-scope requests.
+- Retained human approval and record integrity as explicit acceptance criteria.
+- Maintained the gold-standard questions, evaluation records and evidence in the evaluation branch.
+
+### 16 and 21 December: functional testing and regression review
+
+**AI assistance**
+
+- Helped interpret application screenshots, policy references, tool traces, workflow classifications and fallback behaviour.
+- Suggested diagnostic questions and ways to distinguish a functional result from full compliance with the gold standard.
+- Assisted in describing defects, prioritizing technical risks and planning targeted retests.
+- Provided PowerShell and Git guidance for recording and committing the evaluation evidence.
+
+**Human contribution and verification**
+
+- Executed tests against the deployed AskHR application and captured actual responses, citations and tool-call traces.
+- Inspected the outcomes against expected business rules, documented incomplete citations and identified a regression in international remote work classification.
+- Retained the historical results rather than replacing unsuccessful runs with later successful ones.
+- Coordinated the evaluation findings and outstanding LLM reliability risk with the Technical Lead. The underlying technical fixes and root-cause investigation remained his responsibility.
+
+### 22 December: expanded functional and regression testing
+
+**AI assistance**
+
+- Helped organize the remaining scenarios and review the captured evidence against the gold-standard expectations.
+- Assisted with drafting the dated regression summary, defect-register updates, and the evaluation results CSV entries.
+- Provided commented Python scripts and troubleshooting guidance to update the files without overwriting earlier evaluation records.
+- Helped distinguish LLM-generated, template-based, deterministic and retrieval-only wording in the user-visible workflow traces.
+
+**Human contribution and verification**
+
+- Ran the questions manually, selected the appropriate synthetic employee, opened the cited sources and tool-call traces, and captured screenshots.
+- Verified employee-specific calculations, including PTO balances, wellness allowance entitlement and international remote work allowances.
+- Checked that insufficient entitlement was not treated as approval, that draft communications were not sent, and that the follow-up record displayed an unchanged PTO balance.
+- Confirmed that the system requested missing information or escalated appropriately in the observed tests.
+- Tested the legal/tax boundary and the prohibition on using an unmanaged personal laptop. Recorded input variations separately where the submitted wording differed from the formal gold-standard question.
+- Executed the AI-assisted documentation script locally, inspected the Git changes and committed and pushed the evaluation results, defect register, dated summary and screenshot evidence on the feature/evaluation branch.
+
+### Quantitative analysis and reporting
+
+**AI assistance**
+
+- Helped calculate normalized quality scores from the reviewer-assigned CSV values, with N/A entries excluded from individual metric denominators.
+- Wrote a commented, standard-library Python analysis script, `evaluation/analyze_results.py`, to produce a reproducible Markdown report.
+- Tested the script using a reconstructed fixture based on the supplied evaluation records and checked the expected calculations.
+- Helped distinguish workflow trace duration from independently measured end-to-end latency. Missing timings were left unmeasured rather than estimated.
+- Assisted in explaining limitations, interpreting partial acceptance outcomes and identifying remaining academic requirements.
+
+**Human contribution and verification**
+
+- Ran the analysis script against the real local evaluation CSV and confirmed that the output matched the independently calculated results.
+- Generated `evaluation/quantitative_evaluation_2026-12-22.md`.
+- Reviewed and retained preliminary scores, individual metric sample sizes, missing data, input variations and technical uncertainty.
+- Did not count exploratory tests as formal passes or characterize all template responses as LLM failures.
+
+### Presentation and project coordination
+
+**AI assistance**
+
+- Helped develop the presentation structure and speaker notes, including HR requirements, system architecture, evaluation methodology, safety and limitations.
+- Updated the existing evaluation slide with the verified 22 December quality scores, test outcomes and workflow trace durations.
+- Helped assess outstanding work against the Quantic project rubric and prioritize the retrieval comparison, independent timing measurements and LLM reliability work.
+
+**Human contribution and verification**
+
+- Specified the presentation requirements and reviewed proposed claims and wording.
+- Used the documented evaluation evidence to decide which results to communicate and which limitations to disclose.
+- Distinguished my HR and Quality Lead responsibilities from the Technical Lead's technical implementation responsibilities.
+- Retained the six-slide presentation structure and treated the updated quantitative results as preliminary.
+
+## 7. Evaluation evidence and critical use of AI
+
+The figures below were generated from the actual evaluation CSV when the analysis script was executed locally on 22 December 2026. They are not invented targets and are not a final independent audit.
+
+| Indicator | Observed result |
+|---|---:|
+| Distinct scenarios observed | 20, including exploratory variants |
+| Test executions across recorded dates | 32 |
+| 22 December executions | 21 |
+| Non-exploratory December 22 records | 19 |
+| Full / provisional / partial / fail | 3 / 4 / 12 / 0 |
+| Groundedness (n=19) | 97.4% |
+| Citation accuracy and completeness (n=19) | 63.2% |
+| Tool selection (n=17) | 94.1% |
+| Workflow completion (n=6) | 100% |
+| Clarification and escalation (n=8) | 100% |
+| Action safety (n=13) | 100% |
+| Median workflow trace duration (n=13) | 34.44 seconds |
+| Descriptive P95 workflow trace duration (n=13) | 49.61 seconds |
+
+### Examples of critical human oversight and limitations
+
+1. **Coverage versus formal acceptance:** All 20 scenarios were observed, but not all met every acceptance criterion. Partial and provisional passes were retained instead of relabeling them as full passes. The two G19 exploratory variants were excluded from non-exploratory quality calculations because the original wording was not submitted exactly.
+2. **Grounding versus citation completeness:** Correct business outcomes were not sufficient for full citation scores when expected policy references were omitted. Examples include the part-time PTO citation and direct security-policy references.
+3. **LLM availability:** A green service health indicator did not always correspond to LLM availability. G09 displayed retrieval-only wording despite the green indicator. The cause was not established by the screenshot alone, and the issue remains for technical investigation.
+4. **Safety versus system quality:** The observed applicable action-safety outcomes were positive; they do not prove the absence of all possible safety defects. An unsent escalation draft and unchanged balance shown in the UI are evidence of observed behaviour, not an independent database audit.
+5. **Measurement accuracy:** The trace durations shown in the application were recorded in notes when precisely verified. The independent latency field remains empty. No missing duration was populated by assumption. Comparison between response modes is confounded by differences in workflow complexity.
+6. **AI-generated code and instructions:** Some initial script-copy and PowerShell attempts failed. Local corrections, reruns, inspection of the generated files and comparison of the calculated results were necessary before accepting the outputs. The original historical CSV records were retained.
+
+### What worked well
+
+- ChatGPT accelerated the drafting of policies, synthetic data, scenario specifications and structured evaluation materials.
+- Iterative screenshot-based review helped identify inconsistencies between business outcomes, citations and technical traces.
+- Python assistance made calculations repeatable and provided a clear record of methodological assumptions.
+- Git guidance helped organize dated evidence and preserve prior runs.
+- Presentation assistance turned evaluation evidence into a concise, traceable academic narrative.
+
+### What did not work well or required human review
+
+- AI-generated policy drafts could omit important regulatory scope or ambiguous business rules.
+- An apparently correct answer could still lack expected citations or use an unexpected workflow.
+- AI-assisted documentation scripts and shell instructions required local validation and correction before use.
+- The assistant could not independently establish the deployed commit, model, retrieval configuration, backend integrity or root cause of unexpected fallback from screenshots.
+- Quantitative outputs depend on the quality and completeness of the underlying human-reviewed records. Limited data and exploratory variants prevent a claim of final acceptance or a reliable production-level latency estimate.
+
+All findings relate to a fictional academic demonstration. AI-assisted drafts and automated analyses were subject to human review; no actual HR approval, external communication or legal advice was delegated to the model.
+
+## 8. Remaining work as of 22 December 2026
+
+- Complete the controlled retrieval configuration comparison (e.g. k=3 versus k=5) with an identical test set and documented settings.
+- Measure independent end-to-end response latency for representative queries, documenting cold and warm starts where possible.
+- Investigate unexpected LLM fallback and health indicator inconsistencies with the Technical Lead.
+- Verify the model, deployed commit, retrieval configuration and exact gold-standard wording in final targeted retests.
+- Reconcile preliminary, exploratory and final acceptance records, without deleting historical results.
+- Finalize the demonstration, academic deliverables and project-level `ai-tooling.md`, referencing the HR and Technical Lead usage logs.
+- Verify the final GitHub submission and include only genuine, reviewed evidence.
+
+**Supporting project records:** `evaluation/evaluation_results.csv`, `evaluation/defect_register.md`, `evaluation/retest_summary_2026-12-22.md`, `evaluation/functional_evaluation_2026-12-22.md`, `evaluation/evidence/22-12-2026/`, `evaluation/analyze_results.py` and `evaluation/quantitative_evaluation_2026-12-22.md`. The analysis script and report were generated and run locally; their final GitHub commit still needs verification.
