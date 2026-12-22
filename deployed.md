@@ -9,11 +9,11 @@ Nothing below is a secret. Verified on 22 December 2026.
 | API contract | https://askhr-rxje.onrender.com/openapi.yaml |
 | Platform | Render, free web service (one service: web UI, Flask API, LangGraph agent, MCP server over stdio, Chroma index, policies, mock data) |
 | Deployed from | `main` branch, through GitHub Actions only (`autoDeploy: false`) |
-| Deployed commit | `1f7d5e4` (`/health` reports it under `build.commit`) |
+| Deployed commit | The running commit is reported by `/health` under `build.commit`. Release tag: `v1.0` (final submission); `v1.0-eval` marks the commit of the evaluation runs. Check with `git rev-list -n1 v1.0` |
 | Language model | `nvidia/nemotron-3.5-lightning` through OpenRouter (paid credit; see "Cost") |
-| Last verified | 22 Dec 2026: CI run green on `1f7d5e4` (validate 1 min, deploy 3 min incl. post-deploy smoke test); gold evaluation run against the public URL: 20 of 20 answered, 0 failed requests |
+| Last verified | 22 Dec 2026: CI green (validate 1 min, deploy 3 min incl. post-deploy smoke test). The gold evaluation ran against the public URL at commit `1f7d5e4`: 20 of 20 answered, 0 failed requests. The later commits up to the release (`071ff87` and after) changed documentation and evaluation scripts only (verify with `git diff 1f7d5e4 <release> --stat`) |
 
-A healthy response looks like this (the `build` object is what the deployed version reports about itself; it never contains secrets):
+A healthy response looks like this (sample taken at the evaluation commit `1f7d5e4`; the `build` object is what the deployed version reports about itself; it never contains secrets):
 
 ```json
 {"status":"ok","components":{"application":{"status":"up"},"mcp":{"status":"up","tools":5},"vector_db":{"status":"up"},"retrieval":{"status":"up"},"llm":{"status":"up"}},"engine":"langgraph","simulation_date":"2026-11-01","build":{"commit":"1f7d5e4","model":"nvidia/nemotron-3.5-lightning","llm_mode":"auto","retrieval":{"chunking":"section","chunk_size":800,"chunk_overlap":100,"top_k":6,"min_score":0.3,"embedder":"onnx","embedding_model":"sentence-transformers/all-MiniLM-L6-v2"}}}
