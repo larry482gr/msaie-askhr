@@ -38,7 +38,7 @@ services:
         value: low
       - key: LLM_MAX_TOKENS
         value: "4000"
-      # Free models can take a minute or more per call. One call may use 30 s and one chat request 45 s of model time in
+      # Reasoning models can take 30 s or more per call. One call may use 30 s and one chat request 45 s of model time in
       # total; after that the built-in templates finish the answer (a slow reply is better than a gateway timeout).
       - key: LLM_TIMEOUT_S
         value: "30"

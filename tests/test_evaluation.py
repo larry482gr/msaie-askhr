@@ -126,12 +126,16 @@ def test_throttle_interval_follows_the_language_model_state():
     import run_eval as R
 
     assert R.resolve_interval("auto", True) == 60.0 and R.resolve_interval("auto", False) == 0.0
+    assert R.resolve_interval("auto", True, limited=False) == 0.0          # a paid model is not throttled by default
     assert R.resolve_interval("0", True) == 0.0 and R.resolve_interval("90", False) == 90.0
+    assert R.is_limited_model("vendor/model:free") and R.is_limited_model(None) and not R.is_limited_model("nvidia/nemotron-3.5-lightning")
     assert R.llm_in_use({"components": {"llm": {"status": "up"}}}) and R.llm_in_use({"components": {"llm": {"status": "down"}}})
     assert not R.llm_in_use({"components": {"llm": {"status": "disabled"}}}) and not R.llm_in_use({"components": {"llm": {"status": "not_configured"}}})
     plan = R.plan_text(21, 60, True)
     assert "21 requests" in plan and "0:20:00" in plan and "42 provider calls" in plan and "WARNING" not in plan   # 42 <= 50
     assert "WARNING" in R.plan_text(30, 60, True) and "provider" not in R.plan_text(30, 0, False)
+    paid = R.plan_text(61, 0, True, limited=False)
+    assert "paid model" in paid and "WARNING" not in paid and "free daily limit" not in paid
 
 
 # ------------------------------------------------------------------ behaviour matching
