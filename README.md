@@ -5,6 +5,10 @@ retrieval-augmented generation over six HR policies, five MCP tools over synthet
 small web UI. Academic project (MSAIE, AI Engineering Techniques and Architectures). **All company data is fictional; this
 is not an HR system and gives no legal or tax advice.**
 
+**Deployed application:** https://askhr-rxje.onrender.com (health check: https://askhr-rxje.onrender.com/health).
+Render's free tier sleeps when idle, so the first request after a pause can take about a minute; wait until `/health`
+reports `status: ok`. The running commit is shown in `/health` under `build.commit`; see `deployed.md`.
+
 ## What it does
 
 | Request | Workflow |
@@ -68,14 +72,14 @@ The gold standard lives in `evaluation/gold_standard.json` (partner-owned). The 
 ```bash
 # the deployed application, language model on. With a paid model there is no throttling (about 20-40 s per case);
 # with a ":free" model it is throttled automatically to ONE request per minute (about 20 minutes, up to about 40 of the 50 daily calls)
-python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-on
+python scripts/run_eval.py --url https://askhr-rxje.onrender.com --label render-llm-on
 
 # correctness without the model (deterministic, no provider quota, no waiting): LLM_MODE=off in Render, then set it back
-python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-off
+python scripts/run_eval.py --url https://askhr-rxje.onrender.com --label render-llm-off
 python scripts/run_eval.py --local --llm off --label local-llm-off      # also hashes mock_data before/after (integrity evidence)
 
 # interrupted or rate-limited? continue where it stopped (answered cases are kept)
-python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --resume evaluation/results/<run>
+python scripts/run_eval.py --url https://askhr-rxje.onrender.com --resume evaluation/results/<run>
 
 # retrieval ablation, no LLM: section-aware vs plain chunking, K = 3, 5, 6, 10
 python scripts/compare_retrieval.py --build
