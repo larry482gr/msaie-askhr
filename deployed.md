@@ -9,9 +9,9 @@ Nothing below is a secret. Verified on 22 December 2026.
 | API contract | https://askhr-rxje.onrender.com/openapi.yaml |
 | Platform | Render, free web service (one service: web UI, Flask API, LangGraph agent, MCP server over stdio, Chroma index, policies, mock data) |
 | Deployed from | `main` branch, through GitHub Actions only (`autoDeploy: false`) |
-| Deployed commit | The running commit is reported by `/health` under `build.commit`. Release tag: `v1.0` (final submission); `v1.0-eval` marks the commit of the evaluation runs. Check with `git rev-list -n1 v1.0` |
+| Deployed commit | The running commit is reported by `/health` under `build.commit`. Release tag: `v1.1` (final submission); `v1.0-eval` marks the commit of the evaluation runs. Check with `git rev-list -n1 v1.1` |
 | Language model | `nvidia/nemotron-3.5-lightning` through OpenRouter (paid credit; see "Cost") |
-| Last verified | 22 Dec 2026: CI green (validate 1 min, deploy 3 min incl. post-deploy smoke test). The gold evaluation ran against the public URL at commit `1f7d5e4`: 20 of 20 answered, 0 failed requests. The later commits up to the release (`071ff87` and after) changed documentation and evaluation scripts only (verify with `git diff 1f7d5e4 <release> --stat`) |
+| Last verified | 22 Dec 2026: CI green (validate 1 min, deploy 3 min incl. post-deploy smoke test). The gold evaluation ran against the public URL at commit `1f7d5e4`: 20 of 20 answered, 0 failed requests. The later commits up to the release (`456d027` and after) changed documentation and evaluation scripts only (verify with `git diff 1f7d5e4 456d027 --stat`) |
 
 A healthy response looks like this (sample taken at the evaluation commit `1f7d5e4`; the `build` object is what the deployed version reports about itself; it never contains secrets):
 

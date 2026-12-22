@@ -2,10 +2,9 @@
 
 Project: AskHR, an agentic HR assistant for the fictional NovaTech Solutions (course "AI Engineering Techniques and Architectures").
 Team: Lazaros Katzantzis (Technical Lead) and Corinne Wenger (HR and Quality Lead).
-Deployed application: https://askhr-rxje.onrender.com (health: `/health`). Release tag `v1.0-eval`, commit `071ff87`.
+Deployed application: https://askhr-rxje.onrender.com (health: `/health`). Release tag `v1.1-eval`, commit `456d027`.
 
-The automated evaluation reported here ran against the deployed application at commit `1f7d5e4` (reported by `/health`); the release commit `071ff87`
-differs only in documentation and evaluation-script changes, not application code. All employees, policies and records are synthetic.
+The automated evaluation reported here ran against the deployed application at commit `1f7d5e4`; the release commit `456d027` differs only in documentation and evaluation-script changes, not application code. All employees, policies and records are synthetic.
 
 ## 1. Summary
 
