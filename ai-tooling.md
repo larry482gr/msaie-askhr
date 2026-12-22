@@ -3,9 +3,7 @@
 Project: AskHR, an agentic HR assistant for the fictional NovaTech Solutions (course "AI Engineering Techniques and Architectures").
 Team: Lazaros Katzantzis (Technical Lead) and Corinne Wenger (HR and Quality Lead). Last updated: 22 December 2026.
 
-This file consolidates the two individual logs, which are kept in the repository as the detailed records:
-`ai_usage_technical_lead.md` and `ai_usage_hr.md`. All company information, policies and employee records in this project are
-fictional and AI-assisted; nothing in it is employment, legal or tax advice.
+All company information, policies and employee records in this project are fictional and AI-assisted; nothing in it is employment, legal or tax advice.
 
 ## 1. Summary
 
