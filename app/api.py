@@ -12,6 +12,8 @@ from werkzeug.exceptions import HTTPException
 from rag.answer import LLMError, OpenRouterClient
 from rag.config import ConfigError, Settings
 
+from .buildinfo import build_info
+
 from .service import ApiError, ChatService
 
 log = logging.getLogger("askhr.api")
@@ -64,6 +66,9 @@ def build_production_service(settings: Settings) -> Tuple[ChatService, Any]:
     from .runtime import McpBridge
 
     try:
+        if settings.llm_mode == "off":
+            log.warning("LLM_MODE=off: the language model is never called; answers use the built-in templates")
+            raise LLMError("switched off by LLM_MODE=off")
         llm: Optional[Any] = OpenRouterClient.from_settings(settings)
     except LLMError as exc:
         log.warning("LLM not configured (%s); answers fall back to templates and retrieval", exc)
@@ -112,23 +117,23 @@ def create_app(service: Optional[ChatService] = None, executor: Any = None, brid
     def health():
         mcp = bridge.health() if bridge is not None else {"status": "up", "detail": "in-process"}
         retrieval = dict(getattr(bridge, "retrieval", {"status": "up"}))
-        llm = service.llm
-        llm_status = "not_configured" if not llm.configured else ("untested" if llm.last_ok is None else ("up" if llm.last_ok else "down"))
+        llm_health = service.llm.health()
+        llm_status = llm_health["status"]
         components = {
             "application": {"status": "up"},
             "mcp": mcp,
             "vector_db": {"status": retrieval["status"]},
             "retrieval": retrieval,
-            "llm": {"status": llm_status},
+            "llm": llm_health,
         }
         if mcp["status"] != "up":
             overall = "down"
-        elif retrieval["status"] == "down" or llm_status in ("down", "not_configured"):
+        elif retrieval["status"] in ("down", "warming") or llm_status in ("down", "not_configured"):
             overall = "degraded"
         else:
             overall = "ok"
         body = {"status": overall, "components": components, "engine": service.engine,
-                "simulation_date": settings.simulation_date.isoformat()}
+                "simulation_date": settings.simulation_date.isoformat(), "build": build_info(settings, service.llm.model)}
         return jsonify(body), (503 if overall == "down" else 200)
 
     @app.get("/personas")

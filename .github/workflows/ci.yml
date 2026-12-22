@@ -72,5 +72,5 @@ jobs:
           APP_URL: ${{ vars.RENDER_APP_URL }}
         run: |
           if [ -z "$APP_URL" ]; then echo "RENDER_APP_URL is not set; skipping."; exit 0; fi
-          sleep 60
-          python3 scripts/smoke.py "$APP_URL" --wait 900
+          # Wait for the commit that was just pushed: the old instance keeps answering while the new one builds.
+          python3 scripts/smoke.py "$APP_URL" --wait 900 --expect-commit "$GITHUB_SHA"

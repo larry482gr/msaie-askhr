@@ -22,6 +22,12 @@ services:
         value: production
       - key: LOG_LEVEL
         value: INFO
+      # 512 MB cannot hold PyTorch plus Chroma plus the app (the first deploy was killed for memory), so the
+      # service runs the same MiniLM model through onnxruntime. The model is cached inside the project directory.
+      - key: EMBEDDER
+        value: onnx
+      - key: ONNX_CACHE_DIR
+        value: /opt/render/project/src/.onnx_cache
       - key: HF_HOME
         value: /opt/render/project/src/.hf_cache
       - key: TOKENIZERS_PARALLELISM
@@ -32,6 +38,12 @@ services:
         value: low
       - key: LLM_MAX_TOKENS
         value: "4000"
+      # Free models can take a minute or more per call. One call may use 30 s and one chat request 45 s of model time in
+      # total; after that the built-in templates finish the answer (a slow reply is better than a gateway timeout).
+      - key: LLM_TIMEOUT_S
+        value: "30"
+      - key: LLM_BUDGET_S
+        value: "45"
       # Secrets and the model name are set in the Render dashboard, never in this file:
       - key: OPENROUTER_API_KEY
         sync: false

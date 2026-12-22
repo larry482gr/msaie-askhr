@@ -62,6 +62,8 @@
     if (extra.status) meta.appendChild(el("span", "badge " + extra.status, STATUS_TEXT[extra.status] || extra.status));
     wrap.appendChild(meta);
     var bubble = el("div", "bubble");
+    // The API repeats the draft at the end of the answer text; the draft panel below shows it, so show it only once.
+    if (role === "assistant" && extra.draft) text = text.split("\n\nDraft email (not sent)")[0];
     if (role === "assistant" && extra.status !== "error") renderAnswer(bubble, text, id); else bubble.textContent = text;
     wrap.appendChild(bubble);
     if (extra.draft) wrap.appendChild(renderDraft(extra.draft));
@@ -223,7 +225,11 @@
       var names = { application: "Application", mcp: "HR tools (MCP)", vector_db: "Policy index", retrieval: "Policy search", llm: "Language model" };
       Object.keys(names).forEach(function (k) {
         var c = (h.components || {})[k] || { status: "unknown" };
-        ul.appendChild(el("li", null, names[k] + ": " + String(c.status).replace(/_/g, " ")));
+        var li = el("li", null, names[k] + ": " + String(c.status).replace(/_/g, " "));
+        if (c.detail) {  /* the reason, e.g. why the language model is down, and when it is tried again */
+          li.appendChild(el("span", "health-detail", " – " + c.detail + (c.retry_in_s ? " (trying again in " + c.retry_in_s + " s)" : "")));
+        }
+        ul.appendChild(li);
       });
       $("health-meta").textContent = "Simulation date: " + (h.simulation_date || "unknown") + ". Engine: " + (h.engine || "unknown") + ".";
     }).catch(function () {

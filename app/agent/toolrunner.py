@@ -35,7 +35,13 @@ def summarise(tool: str, envelope: Dict[str, Any]) -> str:
         return f"{err.get('code', 'ERROR')}: {err.get('message', '')}"[:240]
     d = envelope.get("data") or {}
     if tool == "lookup_employee_profile":
-        return f"{d.get('employee_id')} {d.get('name')} ({d.get('department')}, {d.get('employment_country')}, {d.get('work_percentage')}%), manager {d.get('manager_name')}"
+        base = f"{d.get('employee_id')} {d.get('name')} ({d.get('department')}, {d.get('employment_country')}, {d.get('work_percentage')}%), manager {d.get('manager_name')}"
+        b = d.get("benefits")
+        if b:
+            base += f"; benefits {b.get('year')}: {'eligible' if b.get('benefits_eligible') else 'not eligible'}, wellness CHF {b.get('wellness_allowance_chf')}"
+        elif "benefits" in d:
+            base += "; no benefits record"
+        return base
     if tool == "check_pto_balance":
         return f"{d.get('year')}: {d.get('remaining_days')} of {d.get('annual_entitlement')} working days remaining ({d.get('days_used')} used)"
     if tool == "search_policy_documents":

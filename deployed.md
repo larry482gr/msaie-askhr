@@ -27,18 +27,31 @@
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | dashboard (secret) | LLM access |
 | `LLM_REASONING_EFFORT`, `LLM_MAX_TOKENS` | `render.yaml` | keeps reasoning models from using the whole token budget |
 | `SIMULATION_DATE` | `render.yaml` | fixed reference date for the demonstration (2026-11-01) |
-| `HF_HOME` | `render.yaml` | model cache inside the project directory so build-time downloads exist at runtime |
+| `EMBEDDER`, `ONNX_CACHE_DIR` | `render.yaml` | `onnx` = same MiniLM model without PyTorch (fits 512 MB); its model is cached in the project directory |
+| `HF_HOME` | `render.yaml` | model cache inside the project directory (used only if `EMBEDDER=huggingface`) |
 | `PYTHON_VERSION`, `APP_ENV`, `LOG_LEVEL`, `TOKENIZERS_PARALLELISM` | `render.yaml` | runtime |
 
 ## Operations
 
 - **Cold start:** the free tier sleeps when idle; the first request can take about a minute. Open `/health` before a demo.
 - **Index missing or corrupted** (`/health` shows `vector_db: down`): redeploy. The build command rebuilds the index.
-- **LLM down or key invalid:** the app keeps answering from templates; `/health` shows `llm: down`.
+- **LLM down** (`/health` and the status panel show `Language model: down` with a reason): the app keeps answering from the
+  built-in templates, so numbers, citations and compliance results are unaffected; only the wording is not model-written.
+  The reason is one of `rate_limited`, `quota_exhausted`, `auth`, `model_unavailable`, `upstream`, `timeout`, `network`.
+  After a failure the model is paused for a short cooldown (30 s for a rate limit, 10 min for a used-up quota or a bad key), so
+  answers stay fast and no calls are wasted; the next request after the cooldown tries again. The free OpenRouter tier allows
+  about 20 requests per minute and 50 per day (failed calls count; the daily count resets at 00:00 UTC); buying 10 USD of
+  credit once raises the daily limit to 1000.
+- **Reproducible test runs without the model:** set `LLM_MODE=off` in the Render environment and redeploy. The model is never
+  called (status `disabled`, which does not count as degraded). Set it back to `auto` (or delete it) for the demonstration.
 - **Rollback:** redeploy a previous commit from the Render dashboard.
 - **Verify a deployment at any time:** `python scripts/smoke.py <public URL> --wait 240`
 
 ## Known risks
 
-- Memory: torch (CPU), MiniLM, Chroma and Flask must fit in 512 MB. Check the Render metrics after the first deploy.
+- Memory: the first deploy (PyTorch embedder) was killed by Render with "Out of memory (used over 512Mi)" right after the
+  embedding model loaded. The service therefore sets `EMBEDDER=onnx`: the same all-MiniLM-L6-v2 model run by onnxruntime
+  (the export that chromadb ships), with no PyTorch in the running service. Compare locally with
+  `EMBEDDER=onnx python scripts/memcheck.py` and `EMBEDDER=huggingface python scripts/memcheck.py`, then check the
+  Render "Metrics" tab. If 512 MB is still not enough, change the instance type to Standard (2 GB) in the dashboard.
 - The post-deploy smoke test in CI can pass against the previous instance while the new build is still starting.

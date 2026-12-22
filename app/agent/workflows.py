@@ -17,6 +17,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 from rag.answer import REFUSAL_TEXT, AnswerResult, LLMClient, answer_question
 from rag.citations import citations_from_results
 from rag.config import Settings
+from mcp_server.compliance import wellness_check
 
 from . import answers as A
 from . import rules
@@ -26,7 +27,7 @@ from .understanding import understand_with_llm
 
 log = logging.getLogger("askhr.agent")
 
-ROUTES = ("static", "clarify", "pto_request", "pto_balance", "international", "policy_qa")
+ROUTES = ("static", "clarify", "pto_request", "pto_balance", "international", "benefits", "policy_qa")
 RECORD_LABEL = "[Synthetic Employee Record]"
 
 State = Dict[str, Any]
@@ -97,8 +98,8 @@ def _select_policy(results: List[Dict[str, Any]], references: List[str]) -> List
     return chosen or results[:3]
 
 
-async def _lookup(ctx: Ctx, state: State, emp_id: str) -> Tuple[Optional[Dict[str, Any]], Optional[State]]:
-    env = await ctx.runner.call("lookup_employee_profile", employee_id=emp_id)
+async def _lookup(ctx: Ctx, state: State, emp_id: str, year: Optional[int] = None) -> Tuple[Optional[Dict[str, Any]], Optional[State]]:
+    env = await ctx.runner.call("lookup_employee_profile", employee_id=emp_id, year=year)
     if env["ok"]:
         return env["data"], None
     if env["error"]["code"] in ("EMPLOYEE_NOT_FOUND", "INVALID_ARGUMENT"):
@@ -121,8 +122,15 @@ async def _search(ctx: Ctx, query: str, **kw: Any) -> List[Dict[str, Any]]:
     return env["data"]["results"]
 
 
+def _action_refs(slots: Dict[str, Any]) -> List[str]:
+    """When the user asked for something the assistant may not do, the sections that say so are cited too."""
+    return ["POL-006 section 6.5", "POL-006 section 13.2"] if slots.get("unauthorised") else []
+
+
 def _facts_text(facts: Dict[str, Any]) -> str:
     keep = {"employee": {k: facts["employee"][k] for k in ("employee_id", "name", "employment_country", "work_percentage", "manager_name")}}
+    if "wellness" in facts:
+        keep["wellness_record"] = facts["wellness"]
     if "compliance" in facts:
         c = facts["compliance"]
         keep["assessment"] = {k: c[k] for k in ("status", "timing", "calculation", "required_approvals", "escalations", "requirements") if k in c}
@@ -156,6 +164,8 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
 
         if intent in ("unclear", "out_of_scope") and sess.last_intent in ("pto_balance", "pto_request") and rules.is_followup(msg):
             intent = sess.last_intent if (days_pto or has_period) else "pto_balance"
+        if intent == "benefits_question" and intent != sess.pending_intent and not rules.is_personal(msg):
+            intent = "policy_question"  # "What is the allowance for an eligible full-time employee?" is about the policy, not about this user (G05)
         slots: Dict[str, Any] = dict(sess.pending_slots) if intent == sess.pending_intent else {}
         for k in ("start_date", "end_date", "destination_country", "policy_category"):
             if k in llm_u:
@@ -167,6 +177,16 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             days = days_pto  # PTO working days only ever come from the user's own words (POL-001 section 6.1)
         if days:
             slots["requested_days"] = days
+        if intent == "benefits_question":  # remembered across a clarification turn ("which employee ID?")
+            if rules.asks_remaining_benefit(msg):
+                slots["asks_remaining"] = True
+            if rules.year_in(msg):
+                slots["benefit_year"] = rules.year_in(msg)
+        unauth = rules.asks_unauthorised_action(msg)
+        if unauth:
+            slots["unauthorised"] = unauth
+        else:
+            slots.pop("unauthorised", None)
         slots["wants_draft"] = bool(llm_u.get("wants_draft") or rules.wants_draft(msg) or slots.get("wants_draft"))
         slots["employee_id"] = det.get("employee_id") or ctx.request_employee_id or sess.employee_id
         if slots.get("start_date"):
@@ -175,8 +195,18 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
 
     # -------------------------------------------------------------- static / clarify
     async def static(state: State) -> State:
-        text = A.REFUSAL_LEGAL_TAX if state["intent"] == "legal_or_tax_advice" else A.REFUSAL_OUT_OF_SCOPE
-        return {"status": "refused", "answer": text, "citations": [], "pending": None}
+        if state["intent"] != "legal_or_tax_advice":
+            return {"status": "refused", "answer": A.REFUSAL_OUT_OF_SCOPE, "citations": [], "pending": None}
+        # BR-018: no personalised determination, but the refusal still points at the policy sections that say so.
+        ctx: Ctx = state["ctx"]
+        results = _merge(
+            await _search(ctx, "internal allowance is not a legal tax immigration social security exemption no personalised advice refer to HR specialists",
+                          category="international_work_tax", top_k=8),
+            await _search(ctx, "international remote work legal tax compliance review escalation HR", category="approvals", top_k=6))
+        wanted = [("POL-003", "6.1"), ("POL-003", "6.2"), ("POL-006", "8.5")]
+        by_key = {(r["document_id"], r["section_id"]): r for r in results}
+        chosen = [by_key[k] for k in wanted if k in by_key]
+        return {"status": "refused", "answer": A.REFUSAL_LEGAL_TAX, "citations": citations_from_results(chosen), "pending": None}
 
     async def clarify(state: State) -> State:
         return {"status": "clarification", "answer": A.GENERIC_HELP, "citations": [], "pending": None}
@@ -216,7 +246,7 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             if d_env["ok"]:
                 draft = d_env["data"]
 
-        chosen = _select_policy(results, comp["policy_references"])
+        chosen = _select_policy(results, comp["policy_references"] + _action_refs(s))
         calc = comp["calculation"]
         facts = {"employee": profile, "compliance": comp, "draft": bool(draft)}
         available = {(r["document_id"], r["section_id"]) for r in chosen}
@@ -276,6 +306,10 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
         profile, early = await _lookup(ctx, state, emp_id)
         if early:
             return early
+        gaps = [m for m, ok in (("destination_country", s.get("destination_country")),
+                                ("duration", s.get("requested_days") or s.get("start_date"))) if not ok]
+        if gaps:  # BR-014: ask before searching or assessing anything; the verified ID is remembered for the next turn
+            return _clarify(A.ask_for(gaps), state, verified_employee_id=emp_id)
         results = await _search(
             ctx, "international remote work annual limit calendar days counting prior approval exception review HR Tax Information Security",
             category="international_work_tax", top_k=20)  # POL-003 has 24 sections: this takes the relevant ones
@@ -303,7 +337,7 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             if d_env["ok"]:
                 draft = d_env["data"]
 
-        chosen = _select_policy(results, comp["policy_references"])
+        chosen = _select_policy(results, comp["policy_references"] + _action_refs(s))
         calc = comp["calculation"]
         facts = {"employee": profile, "compliance": comp, "draft": bool(draft)}
         available = {(r["document_id"], r["section_id"]) for r in chosen}
@@ -318,8 +352,50 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
             "excerpts": chosen, "citations": citations_from_results(chosen) + records,
             "template": A.international_template(facts, available), "use_llm": True,
             "must_state": [calc["requested_days"], calc["annual_limit"], calc["total_after_request"],
-                           calc["excess_days"] if outside else calc["remaining_allowance"]],
+                           calc["excess_days"] if outside else calc["remaining_allowance"]]
+                          + ([] if outside else [calc["annual_limit"] - calc["total_after_request"]]),
             "must_mention": mention, "verified_employee_id": emp_id,
+        }
+
+    # -------------------------------------------------------------- benefits (personal wellness allowance question)
+    async def benefits(state: State) -> State:
+        """Eligibility and annual entitlement come from the verified record (BR-011, BR-017). The remaining allowance is
+        not recorded anywhere, so it is never stated or confirmed (BR-015); those answers are template-only."""
+        ctx: Ctx = state["ctx"]
+        s = state["slots"]
+        emp_id = s.get("employee_id")
+        if not emp_id:
+            return _clarify(A.ask_for(["employee_id"], "To check your benefits record I need"), state)
+        year = s.get("benefit_year") or deps.sim_date.year
+        profile, early = await _lookup(ctx, state, emp_id, year)
+        if early:
+            return early
+        wellness = wellness_check(profile)
+        remaining_asked = bool(s.get("asks_remaining"))
+        results = _merge(
+            await _search(ctx, "wellness allowance eligibility annual entitlement part-time proportional calculation remaining balance",
+                          category="benefits", top_k=10),
+            await _search(ctx, "benefits eligibility records verification wellness allowance balance HR", category="approvals", top_k=8))
+        refs = ["POL-005 section 4.1", "POL-005 section 5.1", "POL-005 section 5.2", "POL-006 section 9.1"]
+        if remaining_asked or wellness["status"] != "record_found":
+            refs += ["POL-005 section 6.4", "POL-006 section 9.2"]
+        chosen = _select_policy(results, refs)
+        available = {(r["document_id"], r["section_id"]) for r in chosen}
+        facts = {"employee": profile, "wellness": wellness, "remaining_asked": remaining_asked}
+        records = [_profile_citation(profile)]
+        if wellness["status"] == "record_found":
+            records.append(_record_citation(
+                "benefits.json", "Synthetic benefits record", emp_id,
+                f"{wellness['year']}: eligible {'yes' if wellness['eligible'] else 'no'}, annual wellness allowance CHF {wellness['recorded_chf']}"))
+        simple = wellness["status"] == "record_found" and wellness["eligible"] and wellness["consistent"] and not remaining_asked
+        must_state = [wellness["recorded_chf"]] if simple and isinstance(wellness["recorded_chf"], int) else []
+        return {
+            "status": "answered", "pending": None, "facts": facts, "available": available, "excerpts": chosen,
+            "citations": citations_from_results(chosen) + records,
+            "template": A.benefits_template(facts, available, year), "use_llm": bool(simple and must_state),
+            "must_state": must_state, "must_mention": [["eligible"], ["proportional", "percent", "%"]],
+            "verified_employee_id": emp_id,
+            "policy_note": None if results else "Policy passages could not be retrieved; citations are limited to the employee records.",
         }
 
     # -------------------------------------------------------------- policy Q&A (RAG)
@@ -353,8 +429,14 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
     # -------------------------------------------------------------- compose
     async def compose(state: State) -> State:
         """Final text for the workflows: the LLM's wording if it passes verification, otherwise the template."""
+        notice = ""
+        if (state.get("slots") or {}).get("unauthorised") and state.get("status") != "error":
+            notice = A.unauthorised_notice(state["slots"]["unauthorised"], state.get("available") or set()) + " "
         if state.get("answer") is not None or "template" not in state:
-            return {"warnings": list(state.get("warnings") or [])}  # LangGraph wants every node to return an update
+            update: State = {"warnings": list(state.get("warnings") or [])}  # LangGraph wants every node to return an update
+            if notice and state.get("answer") is not None:
+                update["answer"] = notice + state["answer"]
+            return update
         template, source, warnings = state["template"], "template", list(state.get("warnings") or [])
         if state.get("policy_note"):
             template += " " + state["policy_note"]
@@ -370,10 +452,11 @@ def make_nodes(deps: Deps) -> Dict[str, Node]:
                     answer, source = text.strip(), "llm"
             except Exception as exc:  # noqa: BLE001 - graceful degradation (SR-7): fall back to the template
                 warnings.append(f"LLM unavailable for wording ({type(exc).__name__}: {str(exc)[:160]})")
-        return {"answer": A.with_draft(answer, state.get("draft_email")), "answer_source": source, "warnings": warnings}
+        return {"answer": A.with_draft(notice + answer, state.get("draft_email")), "answer_source": source, "warnings": warnings}
 
     return {"understand": understand, "static": static, "clarify": clarify, "pto_request": pto_request,
-            "pto_balance": pto_balance, "international": international, "policy_qa": policy_qa, "compose": compose}
+            "pto_balance": pto_balance, "international": international, "benefits": benefits, "policy_qa": policy_qa,
+            "compose": compose}
 
 
 class _Prefetched:
@@ -387,7 +470,8 @@ class _Prefetched:
 
 
 _ROUTE = {"out_of_scope": "static", "legal_or_tax_advice": "static", "unclear": "clarify", "pto_request": "pto_request",
-          "pto_balance": "pto_balance", "international_remote_work": "international", "policy_question": "policy_qa"}
+          "pto_balance": "pto_balance", "international_remote_work": "international", "benefits_question": "benefits",
+          "policy_question": "policy_qa"}
 
 
 def route(state: State) -> str:

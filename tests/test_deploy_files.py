@@ -51,7 +51,15 @@ def test_ci_never_receives_the_llm_key():
 
 def test_gitignore_keeps_secrets_and_generated_data_out():
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").split()
-    for must in (".env", ".chroma/", ".hf_cache/", "venv/"):
+    for must in (".env", ".chroma/", ".hf_cache/", ".onnx_cache/", "venv/"):
         assert must in lines
     assert "!.env.example" in lines
     assert "hr_policies/" not in lines and "mock_data/" not in lines
+
+
+def test_gunicorn_builds_the_app_in_the_worker_not_the_master():
+    conf = (ROOT / "gunicorn.conf.py").read_text(encoding="utf-8")
+    assert "def post_fork" in conf and ".start()" in conf
+    assert "--preload" not in SERVICE["startCommand"]
+    wsgi = (ROOT / "wsgi.py").read_text(encoding="utf-8")
+    assert "app = ProcessApp(create_app)" in wsgi and "app = create_app()" not in wsgi

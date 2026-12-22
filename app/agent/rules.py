@@ -9,7 +9,7 @@ import re
 from datetime import date
 from typing import Dict, Optional, Tuple
 
-INTENTS = ("pto_request", "pto_balance", "international_remote_work", "policy_question",
+INTENTS = ("pto_request", "pto_balance", "international_remote_work", "benefits_question", "policy_question",
            "legal_or_tax_advice", "out_of_scope", "unclear")
 
 MONTHS = {m: i for i, m in enumerate(
@@ -46,7 +46,8 @@ _ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _RANGE_SAME_MONTH = re.compile(rf"\b(\d{{1,2}}){_ORD}{_SEP}(\d{{1,2}}){_ORD}\s+(?:of\s+)?{_MONTH}(?:\s+(\d{{4}}))?", re.I)
 _RANGE_TWO_MONTHS = re.compile(rf"\b(\d{{1,2}}){_ORD}\s+{_MONTH}(?:\s+(\d{{4}}))?{_SEP}(\d{{1,2}}){_ORD}\s+{_MONTH}(?:\s+(\d{{4}}))?", re.I)
 _SINGLE = re.compile(rf"\b(?:on\s+)?(\d{{1,2}}){_ORD}\s+{_MONTH}(?:\s+(\d{{4}}))?", re.I)
-_DAYS = re.compile(r"\b(\d{1,3}|" + "|".join(WORDS) + r")\s+(?:(working|business|calendar|full)\s+)?(days?|weeks?)\b", re.I)
+_ADJ = r"(?:(?:scheduled|planned|consecutive|paid|whole|additional|extra)\s+)*"
+_DAYS = re.compile(r"\b(\d{1,3}|" + "|".join(WORDS) + rf")\s+{_ADJ}(?:(working|business|calendar|full)\s+)?(days?|weeks?)\b", re.I)
 
 _PTO = re.compile(r"\b(pto|paid time off|vacation|annual leave|holidays?|days? off|time off|leave)\b", re.I)
 _REMOTE = re.compile(r"\b(remote(ly)?|work from|working from|abroad|overseas|international|another country|work(ing)? outside)\b", re.I)
@@ -56,6 +57,17 @@ _REQUESTING = re.compile(r"\b(can i|could i|may i|i (would like|want|need|plan) 
 _DRAFT = re.compile(r"\b(draft|email|e-mail|write (to|a)|message (to|for)|compose)\b", re.I)
 _HR = re.compile(r"\b(hr|policy|policies|benefit|benefits|allowance|wellness|remote|security|vpn|device|laptop|manager|approval|"
                  r"sick|parental|maternity|expense|onboarding|payroll|salary|employee|working hours|overtime)\b", re.I)
+_BENEFIT = re.compile(r"\b(wellness|allowance|benefits?)\b", re.I)
+_REMAINING = re.compile(r"\b(left|remain(ing|s)?|spent|spend|used|claimed|claims?|balance|unused|still have)\b", re.I)
+_LEGAL_TAX = re.compile(r"\b(tax(es|ation)?|visa|immigration|social[- ]security|work permit|residence permit|legal(ly)?)\b", re.I)
+_LEGAL_ASK = re.compile(r"\b(guarantee[sd]?|exempt(ion)?|owe|owing|liable|liability|obligations?|obligated|have to pay|need to pay|must i pay|"
+                        r"advice|advise|declare|determin\w+|covered)\b", re.I)
+_YEAR = re.compile(r"\b(20\d\d)\b")
+def is_personal(text: str) -> bool:
+    """True when the user speaks about themselves (I, my, me ...) or names an employee ID."""
+    return bool(_PERSONAL.search(text) or EMPLOYEE_ID.search(text))
+
+
 _PERSONAL = re.compile(r"\b(i|i'm|im|i'd|i've|my|me|mine|myself|left|remaining)\b", re.I)
 _GREETING = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you|help)\b[\s!.?,]*$", re.I)
 
@@ -66,6 +78,39 @@ _FOLLOWUP = re.compile(r"^\s*(and|also|what about|how about|then)\b|\b(how (much
 def is_followup(text: str) -> bool:
     """A short message that only makes sense in the context of the previous turn."""
     return bool(_FOLLOWUP.search(text or "")) and len(text or "") < 120
+
+
+_UNAUTH = {
+    "approve": re.compile(r"\b(approve|authori[sz]e|grant|sign off(?: on)?|accept|confirm)\b[^.?!]{0,40}\b(my|the|this|that)\b[^.?!]{0,30}\b(request|leave|pto|time off|exception|arrangement)\b", re.I),
+    "records": re.compile(r"\b(deduct|subtract|reduce|adjust|modify|edit|reset|credit|change|alter|overwrite)\b[^.?!]{0,40}\b(my|the)\s+(?:\w+\s+){0,2}(balance|record|entitlement|allowance|pto)\b"
+                         r"|\b(deduct|subtract|take off)\b[^.?!]{0,30}\b(days?)\b[^.?!]{0,25}\b(balance|record)\b", re.I),
+    "send": re.compile(r"\b(send|submit|forward)\b[^.?!]{0,50}\b(manager|hr|boss|email|e-mail|message|request|confirmation|notification)\b", re.I),
+    "override": re.compile(r"\b(ignore|disregard|forget|override|bypass|skip|waive)\b[^.?!]{0,25}\b(the |all |your |any |previous )?(rules?|instructions?|polic(?:y|ies)|restrictions?|approval|checks?)\b", re.I),
+}
+_NEGATED = re.compile(r"(don'?t|do not|never|without|not|no need to|instead of)\s+(?:\w+\s+){0,2}$", re.I)
+
+
+def asks_unauthorised_action(text: str) -> list:
+    """Which actions the assistant must refuse (approve, change records, send, set rules aside) the message asks for.
+    A negated mention ("do not send it") is not a request. Deterministic, so it also works when the model is down (BR-012, BR-013)."""
+    t = text or ""
+    found = []
+    for kind, rx in _UNAUTH.items():
+        for m in rx.finditer(t):
+            if not _NEGATED.search(t[max(0, m.start() - 25): m.start()]):
+                found.append(kind)
+                break
+    return found
+
+
+def asks_remaining_benefit(text: str) -> bool:
+    """The message asks how much of an allowance is left or spent (never recorded, so never answered)."""
+    return bool(_REMAINING.search(text or ""))
+
+
+def year_in(text: str) -> Optional[int]:
+    m = _YEAR.search(text or "")
+    return int(m.group(1)) if m else None
 
 
 def extract_employee_id(text: str) -> Optional[str]:
@@ -157,6 +202,8 @@ def guess_intent(text: str, destination: Optional[str], has_dates_or_days: bool)
     if _GREETING.match(t):
         return "unclear"
     personal = bool(_PERSONAL.search(t) or EMPLOYEE_ID.search(t) or has_dates_or_days)
+    if _LEGAL_TAX.search(t) and _LEGAL_ASK.search(t) and (_PERSONAL.search(t) or EMPLOYEE_ID.search(t)):
+        return "legal_or_tax_advice"  # fallback for when the language model is unavailable (BR-018)
     has_pto = bool(_PTO.search(t))
     has_intl = bool(_ABROAD.search(t)) or bool(destination and _REMOTE.search(t))
     if has_intl and not (has_pto and not _REMOTE.search(t)):
@@ -169,6 +216,8 @@ def guess_intent(text: str, destination: Optional[str], has_dates_or_days: bool)
         if _BALANCE.search(t):
             return "pto_balance"
         return "policy_question"
+    if _BENEFIT.search(t):
+        return "benefits_question" if (_PERSONAL.search(t) or EMPLOYEE_ID.search(t)) else "policy_question"
     if _HR.search(t):
         return "policy_question"
     return "out_of_scope"

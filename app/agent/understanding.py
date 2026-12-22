@@ -28,6 +28,7 @@ Fields:
   "pto_request" (wants to take paid time off, or asks whether they can),
   "pto_balance" (asks how much PTO they have or have left),
   "international_remote_work" (wants to work remotely from another country, or asks whether they may),
+  "benefits_question" (asks about their OWN benefits: whether they are eligible for the wellness allowance or what their allowance is),
   "policy_question" (a general question about HR policy, benefits, remote work, security, approvals),
   "legal_or_tax_advice" (asks for personal legal, tax, visa, immigration or social-security advice or a determination),
   "out_of_scope" (not about HR),

@@ -82,3 +82,4 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
   .controls { width: 100%; } .field, select { width: 100%; } .composer { flex-direction: column; }
   .log { max-height: none; }
 }
+.health-detail { color: var(--muted); font-size: .9em; }

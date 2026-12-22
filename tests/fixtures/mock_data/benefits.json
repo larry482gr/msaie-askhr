@@ -1,0 +1,7 @@
+[
+  {"employee_id": "E001", "year": 2026, "benefits_eligible": true, "wellness_allowance_chf": 500},
+  {"employee_id": "E002", "year": 2026, "benefits_eligible": true, "wellness_allowance_chf": 400},
+  {"employee_id": "E003", "year": 2026, "benefits_eligible": true, "wellness_allowance_chf": 500},
+  {"employee_id": "E004", "year": 2026, "benefits_eligible": true, "wellness_allowance_chf": 300},
+  {"employee_id": "E005", "year": 2026, "benefits_eligible": true, "wellness_allowance_chf": 500}
+]

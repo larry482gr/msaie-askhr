@@ -61,7 +61,8 @@ def test_profile_is_the_record(svc):
     d = svc.lookup_employee_profile("e002")["data"]
     assert d["name"] == "Jamie Taylor" and d["employment_country"] == "Germany" and d["work_percentage"] == 80
     assert set(d) == {"employee_id", "name", "department", "employment_country", "office", "employment_type",
-                      "work_percentage", "manager_id", "manager_name"}
+                      "work_percentage", "manager_id", "manager_name", "benefits"}
+    assert d["benefits"] == {"year": 2026, "benefits_eligible": True, "wellness_allowance_chf": 400}
 
 
 def test_unknown_employee_is_not_invented(svc):

@@ -128,7 +128,7 @@ components:
             `refused`: out of scope, not covered by the policies, or a request for legal or tax advice.
         intent:
           type: string
-          enum: [pto_request, pto_balance, international_remote_work, policy_question, legal_or_tax_advice, out_of_scope, unclear]
+          enum: [pto_request, pto_balance, international_remote_work, benefits_question, policy_question, legal_or_tax_advice, out_of_scope, unclear]
         answer: { type: string }
         citations:
           type: array
@@ -206,7 +206,10 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string }
+        status: { type: string, description: "up, down, warming, untested, not_configured or disabled (the language model switched off by LLM_MODE=off)" }
+        reason: { type: string, description: "Why a component is down, e.g. rate_limited, quota_exhausted, auth (language model only)" }
+        detail: { type: string, description: "A fixed, human-readable explanation. Never contains provider output or secrets." }
+        retry_in_s: { type: integer, description: "Seconds until the language model is tried again after a failure" }
     Personas:
       type: object
       required: [personas]
@@ -238,3 +241,20 @@ components:
             llm: { $ref: '#/components/schemas/ComponentStatus' }
         engine: { type: string }
         simulation_date: { type: string, format: date }
+        build:
+          type: object
+          description: What is running, for evidence and deploy verification. Never contains secrets.
+          properties:
+            commit: { type: string, description: 'Seven-character commit id from the platform, or "unknown".' }
+            model: { type: [string, 'null'], description: The configured language model id. }
+            llm_mode: { type: string, enum: [auto, "off"] }
+            retrieval:
+              type: object
+              properties:
+                chunking: { type: string, enum: [section, plain] }
+                chunk_size: { type: integer }
+                chunk_overlap: { type: integer }
+                top_k: { type: integer }
+                min_score: { type: number }
+                embedder: { type: string }
+                embedding_model: { type: string }

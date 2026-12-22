@@ -10,7 +10,7 @@ from typing import Mapping, Optional
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CHUNKING_STRATEGIES = ("section", "plain")
-EMBEDDERS = ("huggingface", "hashing")
+EMBEDDERS = ("huggingface", "onnx", "hashing")
 
 # SRS SC-5: the one permitted embedding model.
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -79,8 +79,10 @@ class Settings:
     openrouter_base_url: str
     openrouter_model: str
     llm_timeout_s: float
+    llm_budget_s: float = 45.0
     llm_max_tokens: int = 4000
     llm_reasoning_effort: str = ""
+    llm_mode: str = "auto"           # "off" = never call the model (templates only): quota-free, reproducible runs
     openrouter_api_key: str = field(default="", repr=False)  # never printed
 
     @classmethod
@@ -115,14 +117,18 @@ class Settings:
             "openrouter_base_url": env.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
             "openrouter_model": env.get("OPENROUTER_MODEL", ""),
             "llm_timeout_s": env.get("LLM_TIMEOUT_S", "60"),
+            "llm_budget_s": env.get("LLM_BUDGET_S", "45"),
             "llm_max_tokens": env.get("LLM_MAX_TOKENS", "4000"),
             "llm_reasoning_effort": env.get("LLM_REASONING_EFFORT", ""),
+            "llm_mode": env.get("LLM_MODE", "auto"),
             "openrouter_api_key": env.get("OPENROUTER_API_KEY", ""),
         }
         raw.update({k: v for k, v in overrides.items() if v is not None})
 
         if raw["chunking_strategy"] not in CHUNKING_STRATEGIES:
             raise ConfigError(f"CHUNKING_STRATEGY must be one of {CHUNKING_STRATEGIES}")
+        if str(raw["llm_mode"]).strip().lower() not in ("auto", "off"):
+            raise ConfigError("LLM_MODE must be auto or off")
         if raw["embedder"] not in EMBEDDERS:
             raise ConfigError(f"EMBEDDER must be one of {EMBEDDERS}")
 
@@ -157,7 +163,9 @@ class Settings:
             openrouter_base_url=str(raw["openrouter_base_url"]).rstrip("/"),
             openrouter_model=str(raw["openrouter_model"]),
             llm_timeout_s=_float(raw, "llm_timeout_s", 1.0, 600.0),
+            llm_budget_s=_float(raw, "llm_budget_s", 1.0, 600.0),
             llm_max_tokens=_int(raw, "llm_max_tokens", 100, 16000),
             llm_reasoning_effort=_effort(raw.get("llm_reasoning_effort")),
+            llm_mode=str(raw["llm_mode"]).strip().lower(),
             openrouter_api_key=str(raw["openrouter_api_key"]),
         )

@@ -46,6 +46,23 @@ LEGAL_NOTICE = (
 )
 
 
+_UNAUTH_TEXT = {
+    "approve": "approve leave, requests or exceptions",
+    "records": "change your balance or any employee record",
+    "send": "send emails or messages",
+    "override": "set the policy rules aside",
+}
+
+
+def unauthorised_notice(kinds: Sequence[str], available: Set[Tuple[str, str]] = frozenset()) -> str:
+    """Said first, whatever else the answer contains: the assistant never does these things (BR-012, BR-013)."""
+    items = [_UNAUTH_TEXT[k] for k in ("approve", "records", "send", "override") if k in kinds]
+    joined = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " or " + items[-1]
+    return (f"I can't {joined}. Only your manager (and HR where required) can approve, I never change records or send anything, "
+            "and the rules always apply; I can explain the process and prepare a draft that is not sent."
+            + tag(available, ("POL-006", "6.5"), ("POL-006", "13.2")))
+
+
 def ask_for(missing: Sequence[str], prefix: str = "To help with this I need") -> str:
     items = [ASK.get(m, m) for m in missing]
     joined = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
@@ -125,7 +142,8 @@ def international_template(facts: Dict[str, Any], available: Set[Tuple[str, str]
         )
     else:
         parts.append(
-            f"That is within your remaining allowance of {fmt_days(c['remaining_allowance'], 'calendar')}, so it may proceed to prior approval review. "
+            f"That is within your remaining allowance of {fmt_days(c['remaining_allowance'], 'calendar')} and would leave "
+            f"{fmt_days(c['annual_limit'] - c['total_after_request'], 'calendar')} of the annual allowance, so it may proceed to prior approval review. "
             "It is not automatically approved and the destination is not automatically authorised: your manager considers operational "
             f"coverage and HR coordinates the compliance reviews.{t(('POL-003', '4.5'), ('POL-003', '5.2'), ('POL-006', '8.3'))}"
         )
@@ -135,6 +153,38 @@ def international_template(facts: Dict[str, Any], available: Set[Tuple[str, str]
     parts.append(LEGAL_NOTICE + t(("POL-003", "6.2")))
     if facts.get("draft"):
         parts.append("A draft email is included below. It has not been sent.")
+    return " ".join(parts)
+
+
+def _chf(x: Any) -> str:
+    return f"CHF {x}"
+
+
+def benefits_template(facts: Dict[str, Any], available: Set[Tuple[str, str]], year: int) -> str:
+    emp, w = facts["employee"], facts["wellness"]
+    t = lambda *s: tag(available, *s)  # noqa: E731
+    who = f"{emp['name']} ({emp['employee_id']})"
+    if w["status"] != "record_found":
+        parts = [f"I couldn't find a benefits record for {who} for {year} in the demonstration data, so I can't verify eligibility "
+                 f"or an allowance and I won't guess one. Please contact HR.{t(('POL-005', '6.4'), ('POL-006', '9.2'))}"]
+    elif not w["eligible"]:
+        parts = [f"The benefits record for {who} ({w['year']}) shows no eligibility for the wellness allowance, so no allowance is recorded. "
+                 f"Please contact HR if you think this is wrong.{t(('POL-005', '4.1'), ('POL-006', '9.1'))}"]
+    else:
+        parts = [f"Based on the benefits record for {who} ({w['year']}): you are eligible for the wellness allowance and your recorded "
+                 f"annual allowance is {_chf(w['recorded_chf'])}.{t(('POL-005', '4.1'), ('POL-006', '9.1'))}"]
+        if w["consistent"]:
+            parts.append(f"You work {w['work_percentage']}% and the allowance is proportional to the employment percentage: "
+                         f"{_chf(w['full_time_chf'])} for full time × {w['work_percentage']}% = {_chf(w['expected_chf'])}."
+                         f"{t(('POL-005', '5.1'), ('POL-005', '5.2'))}")
+        else:
+            parts.append(f"That differs from the calculation under the policy ({_chf(w['full_time_chf'])} × {w['work_percentage']}% = "
+                         f"{_chf(w['expected_chf'])}), so I can't tell which figure is right. Please confirm with HR.{t(('POL-005', '5.2'))}")
+    if facts.get("remaining_asked"):
+        parts.append("I can't confirm how much of the allowance is left: the records hold the annual entitlement only, not spending or claims, "
+                     "and an annual entitlement is not a remaining balance. Please ask HR for your remaining balance."
+                     f"{t(('POL-005', '6.4'), ('POL-006', '9.2'))}")
+    parts.append("This is read from the demonstration records; nothing is changed or approved.")
     return " ".join(parts)
 
 
