@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Run the gold-standard evaluation (SRS section 15; team methodology in evaluation/evaluation_methodology.md).
 
-  # the deployed application, language model on. Throttled automatically to one question per minute (free-model limits)
+  # the deployed application, language model on. Throttled to one question per minute only when the model is a ":free" one
   python scripts/run_eval.py --url https://askhr-rxje.onrender.com --label render-llm-on
 
   # correctness without the language model: deterministic, uses no provider quota, no waiting
@@ -13,10 +13,11 @@
   # after a reviewer has filled the six score columns of <run>/evaluation_results.csv (1, 0.5, 0 or N/A)
   python scripts/run_eval.py --summarise evaluation/results/<run>
 
-Throttling: --throttle auto (default) waits 60 s between the start of two requests when the language model is in use
-(OpenRouter's free models: about 20 requests per minute and 50 per day, and one chat request makes one to two model calls),
-and does not wait when it is switched off. --throttle 0 disables it, --throttle 90 sets another interval. When throttled,
-repeat timings, the concurrency check and the warm-up request are off unless asked for explicitly.
+Throttling: --throttle auto (default) waits 60 s between the start of two requests when the language model is in use AND is
+a rate-limited free model (a slug ending in ":free", or an unknown model: OpenRouter's free models allow about 20 requests per
+minute and 50 per day, and one chat request makes one to two model calls). With a paid model (credit on the account) or with
+the model off there is no wait. --throttle 0 disables it, --throttle 15 sets another interval. When throttled, repeat timings,
+the concurrency check and the warm-up request are off unless asked for explicitly.
 
 Each case runs in a fresh session. Nothing here changes the application or its data. Output goes to
 evaluation/results/<UTC time>_<label>/: results.json (every answer, trace and score), report.md, evaluation_results.csv
@@ -41,10 +42,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import evalkit as K  # noqa: E402
 
-AUTO_INTERVAL_S = 60.0
+AUTO_INTERVAL_S = 60.0             # only for rate-limited free models
 LLM_CALLS_PER_REQUEST = 2          # understand + compose/answer: an upper bound used for the plan
-FREE_DAILY_LIMIT = 50              # OpenRouter free models without credit
+FREE_DAILY_LIMIT = 50              # OpenRouter ":free" models without credit
 LLM_OFF_STATES = ("disabled", "not_configured")
+
+
+def is_limited_model(model) -> bool:
+    """True for a free (":free") model, whose request limits matter, and when the model is unknown (be careful)."""
+    return not model or str(model).endswith(":free")
 
 
 def git_commit() -> str:
@@ -89,21 +95,25 @@ def llm_in_use(health: dict) -> bool:
     return ((health.get("components") or {}).get("llm") or {}).get("status") not in LLM_OFF_STATES
 
 
-def resolve_interval(spec: str, llm_on: bool) -> float:
+def resolve_interval(spec: str, llm_on: bool, limited: bool = True) -> float:
     if str(spec).lower() == "auto":
-        return AUTO_INTERVAL_S if llm_on else 0.0
+        return AUTO_INTERVAL_S if (llm_on and limited) else 0.0
     return max(float(spec), 0.0)
 
 
-def plan_text(n_requests: int, interval_s: float, llm_on: bool) -> str:
+def plan_text(n_requests: int, interval_s: float, llm_on: bool, limited: bool = True) -> str:
     eta = timedelta(seconds=int(max(n_requests - 1, 0) * interval_s))
     lines = [f"plan: {n_requests} requests, one every {interval_s:.0f}s -> about {eta} of waiting" if interval_s else f"plan: {n_requests} requests, no throttling"]
     if llm_on:
         calls = n_requests * LLM_CALLS_PER_REQUEST
-        lines.append(f"language model on: up to about {calls} provider calls; the free daily limit is {FREE_DAILY_LIMIT} "
-                     "(failed calls count; the daily reset is 00:00 UTC). Check the provider dashboard before a second run today.")
-        if calls > FREE_DAILY_LIMIT:
-            lines.append("WARNING: this plan can exceed the daily limit. Run fewer cases (--only) or split it over two days (--resume).")
+        if limited:
+            lines.append(f"free model: up to about {calls} provider calls; the free daily limit is {FREE_DAILY_LIMIT} "
+                         "(failed calls count; the daily reset is 00:00 UTC). Check the provider dashboard before a second run today.")
+            if calls > FREE_DAILY_LIMIT:
+                lines.append("WARNING: this plan can exceed the free daily limit. Run fewer cases (--only) or split it over two days (--resume).")
+        else:
+            lines.append(f"paid model: up to about {calls} provider calls, billed per token to the OpenRouter credit "
+                         "(see the provider's Activity page for the cost); the provider's per-minute limits still apply.")
     return "\n".join(lines)
 
 
@@ -195,7 +205,8 @@ def main() -> int:
         print("WARNING: the language model is down right now; answers will use the fallback templates. "
               "Wait for it to recover (/health shows retry_in_s) or accept a fallback-mode run.")
 
-    interval = resolve_interval(args.throttle, llm_on)
+    limited = is_limited_model(build.get("model"))
+    interval = resolve_interval(args.throttle, llm_on, limited)
     throttled = interval > 0
     repeats = args.repeats if args.repeats is not None else (0 if throttled else 2)
     concurrency_n = args.concurrency if args.concurrency is not None else (0 if throttled else 5)
@@ -217,7 +228,7 @@ def main() -> int:
     kept = {r["test_id"] for r in done}
     todo = [c for c in cases if c["test_id"] not in kept]
     n_requests = len(todo) * (1 + max(repeats, 0)) + (1 if warmup else 0)
-    print(plan_text(n_requests, interval, llm_on))
+    print(plan_text(n_requests, interval, llm_on, limited))
     if throttled:
         transport = K.ThrottledTransport(transport, K.Throttle(
             interval, notify=lambda w: print(f"  ... waiting {w:.0f}s before the next request (throttle)", flush=True)))
@@ -268,11 +279,15 @@ def main() -> int:
         digest_after = data_digest(settings.mock_data_dir)
         meta["record_integrity"] = "mock_data hashes unchanged before/after" if digest_before == digest_after else "MOCK DATA CHANGED"
 
-    llm_expected_unused = [r["test_id"] for r in records if r["ok"] and llm_on and r["answer_source"] in ("retrieval_only", "deterministic", "template")]
-    if llm_on and len(llm_expected_unused) > len(records) / 2:
-        print(f"WARNING: the language model was expected but {len(llm_expected_unused)} of {len(records)} answers came from the fallback; "
-              "this is a fallback-mode run (the methodology asks for those to be reported separately).")
-    meta["fallback_answers"] = llm_expected_unused if llm_on else []
+    # Deterministic answers (clarifications, refusals) never use the model by design; only a failed model call is a fallback.
+    failed_calls = [r for r in records if r["ok"] and any(str(w).startswith("LLM unavailable") for w in r.get("warnings", []))]
+    if llm_on and failed_calls:
+        why = str(failed_calls[0]["warnings"][0])
+        print(f"NOTE: the model call failed for the wording of {len(failed_calls)} of {len(records)} answers ({', '.join(r['test_id'] for r in failed_calls)}); "
+              f"the templates answered instead. First reason: {why[:200]}")
+        if len(failed_calls) > len(records) / 2:
+            print("WARNING: most answers fell back to templates: report this as a fallback-mode run (the methodology asks for those separately).")
+    meta["fallback_answers"] = [r["test_id"] for r in failed_calls] if llm_on else []
 
     latency, summary, meta = write_outputs(out_dir, meta, cases, records, extra, concurrency, partial=False)
     print("\n" + (out_dir / "report.md").read_text(encoding="utf-8"))
