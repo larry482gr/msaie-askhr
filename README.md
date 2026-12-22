@@ -66,8 +66,8 @@ python scripts/smoke.py http://127.0.0.1:5000       # health, personas, validati
 The gold standard lives in `evaluation/gold_standard.json` (partner-owned). The scripts only read it.
 
 ```bash
-# the deployed application, language model on. Throttled automatically to ONE request per minute (free-model limits);
-# 20 cases = about 20 minutes and up to about 40 of the 50 free daily model calls
+# the deployed application, language model on. With a paid model there is no throttling (about 20-40 s per case);
+# with a ":free" model it is throttled automatically to ONE request per minute (about 20 minutes, up to about 40 of the 50 daily calls)
 python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --label render-llm-on
 
 # correctness without the model (deterministic, no provider quota, no waiting): LLM_MODE=off in Render, then set it back
@@ -81,8 +81,8 @@ python scripts/run_eval.py --url https://YOUR-SERVICE.onrender.com --resume eval
 python scripts/compare_retrieval.py --build
 ```
 
-`--throttle auto` (default) waits 60 s between request starts when `/health` shows the model in use, and does nothing when
-it is off; `--throttle 0` disables it, `--throttle N` sets another interval. When throttled, repeat timings, the concurrency
+`--throttle auto` (default) waits 60 s between request starts only when the model in `/health` is a ":free" (or unknown) model,
+and does nothing for a paid model or with the model off; `--throttle 0` disables it, `--throttle N` sets another interval. When throttled, repeat timings, the concurrency
 check and the warm-up are off unless requested. The plan (requests, ETA, estimated provider calls) is printed first.
 
 Each run writes `evaluation/results/<time>_<label>/` with `results.json` (rewritten after every case), `report.md` and
@@ -105,13 +105,14 @@ See `.env.example`. Important ones: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `L
 
 ## Deployment and CI/CD
 
-Single Render free web service (`render.yaml`): the build installs CPU-only torch and the requirements and builds the index;
+Single Render free web service (`render.yaml`): the build installs CPU-only torch and the requirements and builds the index (the running service embeds with onnxruntime, so PyTorch is not loaded at run time);
 the app runs with one gunicorn worker. GitHub Actions (`.github/workflows/ci.yml`) installs, checks syntax, runs the tests,
 starts the app and smoke-tests it on every commit, and triggers the Render deploy only on `main` after those pass. See `deployed.md`.
 
 ## Known limitations
 
-- Policies POL-004 to POL-006 (information security, benefits, manager approval) are pending, so related questions are refused or answered from the three existing policies.
+- Retrieval is imperfect: some multi-document questions miss a relevant section (for example G06 does not retrieve the three-day limit); the evaluation reports this (`evaluation/`).
+- Latency with the reasoning model is 15-40 s per answer, above the SRS targets (10 s / 15 s); a per-request model time budget (`LLM_BUDGET_S`) keeps it bounded.
 - The first request after Render's free tier sleeps can take a minute (cold start, model load).
-- LLM wording quality depends on the free model; every answer has a deterministic fallback.
+- LLM wording depends on the model (a reasoning model can run out of tokens and return nothing); every answer has a deterministic fallback.
 - Evaluation results are documented separately in `evaluation/` and `design-and-evaluation.md`.
