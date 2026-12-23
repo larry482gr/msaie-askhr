@@ -224,3 +224,29 @@ Evidence: evaluation/evidence/22-12-2026/
 - Workflow trace durations frequently exceeded 40 seconds.
 - All 20 scenarios exercised, including preliminary and
   exploratory tests. Formal acceptance remains pending.
+
+
+
+## 23 December 2026 - v1.1 targeted retest
+
+Tested deployment: release v1.1, health commit 456d027.
+
+| Finding | Updated observation and status |
+|---|---|
+| DEF-001 | LLM succeeded during warm-up; template fallback used for latest targeted cases. Open, mitigated. |
+| DEF-002 | G07 individual allowance correctly retrieved. Functional resolution confirmed. |
+| DEF-003 | G18 explicitly refused prohibited actions. Functional resolution confirmed; citation completeness partial. |
+| DEF-004 | Initial G13 failure reproduced. Shortened diagnostic and normalized original question passed. Open; validated whitespace workaround. |
+| OBS-001 | G10 duplicate draft not reproduced. |
+| OBS-002 | No transport failure observed in today's attempts. Historical observation retained. |
+
+The existing destination extraction function was tested
+locally using the v1.1 source. The original G13 wording
+returned Spain. A newline and 13 or 20 indentation spaces
+before Germany caused incorrect extraction of Germany.
+
+The exact submitted input bytes were not retained.
+This strongly supports a formatting-sensitive defect,
+but no permanent code fix has been deployed or verified.
+
+Historical evidence and failed attempts remain preserved.
